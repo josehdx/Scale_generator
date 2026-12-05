@@ -1,20 +1,25 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'dart:ui' show Rect;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/gp_beat.dart';
 import '../models/lick_preset.dart';
 import '../models/motif_token.dart';
+import '../models/param_ranges.dart';
 import '../models/preset_sanitizer.dart';
+import '../models/studio_systems.dart';
 import '../scale_engine.dart';
 import '../services/midi_service.dart';
 import '../services/playback_scheduler.dart';
 import '../services/preset_storage_service.dart';
+import '../utils/direction_rules.dart';
+import '../utils/field_validators.dart';
 import '../utils/gp_timeline.dart';
+import '../utils/lick_length.dart';
+import '../utils/time_signature.dart';
+import '../utils/nps_profile.dart';
 import '../utils/tab_sequence_builder.dart';
 import '../widgets/interactive_fretboard.dart';
 import '../widgets/playback_control_bar.dart';
@@ -100,12 +105,29 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
   String _selectedTuning = "Standard E";
   int _startFret = 8;
 
-  String _selectedSystem = "Box Position / CAGED";
+  String _selectedSystem = StudioSystems.fretWindow;
   int _startString = 6;
   int _endString = 1;
   int _singleStringTarget = 1;
   String _customNpsProfile = "3,4,3,4,3,3";
-  final TextEditingController _customNpsController = TextEditingController(text: "3,4,3,4,3,3");
+
+  /// The NPS text, parsed. The first number is string 1 (high e), the last is
+  /// string 6 (low E). While the text is invalid the tab keeps the last valid
+  /// profile ([_customNpsProfile]) instead of silently changing shape.
+  NpsProfile _npsParsed = NpsProfile.parse("3,4,3,4,3,3");
+
+  /// Notices about the NPS run (notes lost above fret 24, skipped scale notes).
+  List<String> _npsWarnings = const [];
+
+  /// Feedback for the free-text fields: what the generator skips or changes.
+  String? _rhythmWarning;
+  String? _accentWarning;
+  String? _indexWarning;
+
+  /// How many Low / High notes exist, and which typed motif notes repeat a
+  /// short string's last note.
+  int? _motifPaletteSize;
+  String? _motifWarning;
   final TextEditingController _manualTabController = TextEditingController(text: "6:5, 6:8, 5:5, 5:7");
   String _manualSelectedDuration = "16th";
 
@@ -134,29 +156,22 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
   List<GpBeat> _currentBeats = const [];
   List<LickPreset> _savedPresets = [];
 
-  final List<String> _systems = ["Box Position / CAGED", "3-Note-Per-String (3NPS)", "Custom Notes-Per-String", "Single String Horizontal", "Manual Entry"];
+  final List<String> _systems = [StudioSystems.fretWindow, StudioSystems.threeNps, StudioSystems.customNps, StudioSystems.singleString, StudioSystems.manual];
   final List<String> _pathways = ["Straight Linear", "3-Step Triplet", "4-Step 16th", "Note Skipping", "Custom Motif Builder", "Custom Sequence (Indices)"];
   final List<String> _directions = ["Ascend -> Descend", "Descend -> Ascend", "One-Way (Ascend)", "One-Way (Descend)"];
   final List<String> _rhythmPatterns = ["Straight 16ths", "Straight 8ths", "Gallop (8-16-16)", "Reverse Gallop (16-16-8)", "Syncopated (16-8-16)", "Custom Pattern"];
-  final List<String> _timeSignatures = ["Auto", "2/4", "3/4", "4/4", "5/4", "6/4", "7/4", "9/4", "12/4"];
+  final List<String> _timeSignatures = ["Auto", "2/4", "3/4", "4/4", "5/4", "6/4", "7/4", "9/4", "12/4", "3/8", "5/8", "6/8", "7/8", "9/8", "12/8"];
   final Map<String, int> _guitarSounds = {"Clean Electric": 27, "Steel Acoustic": 25, "Jazz Electric": 26, "Nylon Acoustic": 24};
 
-  int get _dynamicBeatsPerMeasure {
-    if (_selectedTimeSignature != "Auto") {
-      int? parsed = int.tryParse(_selectedTimeSignature.split('/')[0]);
-      if (parsed != null && parsed > 0) return parsed;
-    }
-    if (_selectedSystem == "Manual Entry") return 4;
-    if (_selectedPathway == "3-Step Triplet") return 3;
-    if (_selectedPathway == "Custom Motif Builder" && _selectedSystem != "Manual Entry") {
-      return _motifTokens.isNotEmpty ? _motifTokens.length : 4;
-    }
-    if (_selectedPathway == "Custom Sequence (Indices)" && _selectedSystem != "Manual Entry") {
-      int count = _customSequenceController.text.split(',').where((e) => e.trim().isNotEmpty).length;
-      return count > 0 ? count : 4;
-    }
-    return 4;
-  }
+  /// Notes in one lick: what the accent pattern spans and what "X Pattern"
+  /// repeats (motif tokens, typed indices, triplet; otherwise 4). The time
+  /// signature does not change it.
+  int get _lickLength => LickLength.of(
+        system: _selectedSystem,
+        pathway: _selectedPathway,
+        motifTokens: _motifTokens.length,
+        indexCount: LickLength.countTokens(_customSequenceController.text),
+      );
 
   /// Notes in one bar when the time signature is "Auto" and the pathway defines
   /// a cycle (motif / triplet / index sequence); null otherwise.
@@ -171,10 +186,13 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
     return null;
   }
 
-  /// "4/4", or "10 notes per bar" for a 10-note motif (it used to say "10/4").
+  /// The selected signature ("6/8"), "10 notes per bar" for a 10-note motif on
+  /// Auto, or "4/4".
   String get _autoTimeSignature {
+    final TimeSig? sig = TimeSig.parse(_selectedTimeSignature);
+    if (sig != null) return sig.label;
     final int? n = _autoNotes;
-    return n != null ? "$n notes per bar" : "$_dynamicBeatsPerMeasure/4";
+    return n != null ? "$n notes per bar" : "4/4";
   }
 
   int get _notesPerMeasure => _builder.calculateNotesPerMeasure(
@@ -186,6 +204,12 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
       _builder.parsePatternString(_selectedRhythmPattern, customRhythmOverride: _customRhythmController.text);
 
   String get _currentNps => _builder.notesPerSecond(_tempo, _activePattern).toStringAsFixed(1);
+
+  /// Speed of the fastest note, only when it differs from the average.
+  String? get _peakNps {
+    final String peak = _builder.peakNotesPerSecond(_tempo, _activePattern).toStringAsFixed(1);
+    return peak == _currentNps ? null : peak;
+  }
 
   @override
   void initState() {
@@ -217,6 +241,7 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
     WidgetsBinding.instance.removeObserver(this);
     _stopPlayback(notify: false); // setState during dispose throws
     _scheduler.dispose();
+    _generateDebounce?.cancel();
     _storage.flushSession();
     _pageController.dispose();
     _fretboardScrollController.dispose();
@@ -224,7 +249,6 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
     _customRhythmController.dispose();
     _customAccentController.dispose();
     _customSequenceController.dispose();
-    _customNpsController.dispose();
     _manualTabController.dispose();
     super.dispose();
   }
@@ -247,49 +271,59 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
   }
 
   // --- Interaction Logics ---
-  void _onDirectionChanged(String newDir) {
-    bool needsSwap = false;
-    if (newDir.contains("Ascend") && !newDir.startsWith("Descend")) {
-      if (_startString < _endString) needsSwap = true;
-    } else if (newDir.contains("Descend") && !newDir.startsWith("Ascend")) {
-      if (_startString > _endString) needsSwap = true;
-    }
+  /// Systems where the motif is laid out over string pairs, so a flipped sweep
+  /// means the motif should be mirrored. (Single String and Manual Entry do not.)
+  bool get _mirrorsMotif => _selectedSystem != StudioSystems.singleString && _selectedSystem != StudioSystems.manual;
 
+  /// Reverses the motif for the opposite sweep. Only called when the sweep
+  /// really flipped, and it says so with an UNDO (it used to reverse silently on
+  /// every direction change, even ones that did not flip anything).
+  void _mirrorMotif() {
+    if (_motifTokens.length < 2) return;
+    final List<MotifToken> before = List<MotifToken>.of(_motifTokens);
+    setState(() => _motifTokens = _motifTokens.reversed.toList());
+    _showMessage('Motif mirrored for the new direction', action: SnackBarAction(
+      label: 'UNDO',
+      onPressed: () {
+        setState(() => _motifTokens = before);
+        _generateTab();
+      },
+    ));
+  }
+
+  /// The STRINGS decide which way the run sweeps; the direction text is kept in
+  /// agreement with them. Changing Start, End or swapping all come through here.
+  void _setStringRange(int start, int end) {
+    final bool? before = DirectionRules.stringsAscend(_startString, _endString);
+    final bool? after = DirectionRules.stringsAscend(start, end);
+    final bool flipped = before != null && after != null && before != after;
     setState(() {
-      _selectedDirection = newDir;
-      if (needsSwap) {
-        int temp = _startString;
-        _startString = _endString;
-        _endString = temp;
-      }
-      _motifTokens = _motifTokens.reversed.toList();
+      _startString = start;
+      _endString = end;
+      _selectedDirection = DirectionRules.matching(_selectedDirection, start, end);
     });
+    if (flipped && _mirrorsMotif) _mirrorMotif();
     _generateTab();
   }
 
-  void _swapStrings() {
+  /// Picking a direction that disagrees with the strings swaps them.
+  void _onDirectionChanged(String newDir) {
+    final bool? wantsUp = DirectionRules.startsAscending(newDir);
+    final bool? stringsUp = DirectionRules.stringsAscend(_startString, _endString);
+    final bool needsSwap = wantsUp != null && stringsUp != null && wantsUp != stringsUp;
     setState(() {
-      int temp = _startString;
-      _startString = _endString;
-      _endString = temp;
-
-      if (_startString > _endString) {
-        if (_selectedDirection == "One-Way (Descend)") {
-          _selectedDirection = "One-Way (Ascend)";
-        } else if (_selectedDirection == "Descend -> Ascend") {
-          _selectedDirection = "Ascend -> Descend";
-        }
-      } else if (_startString < _endString) {
-        if (_selectedDirection == "One-Way (Ascend)") {
-          _selectedDirection = "One-Way (Descend)";
-        } else if (_selectedDirection == "Ascend -> Descend") {
-          _selectedDirection = "Descend -> Ascend";
-        }
+      _selectedDirection = newDir;
+      if (needsSwap) {
+        final int temp = _startString;
+        _startString = _endString;
+        _endString = temp;
       }
-      _motifTokens = _motifTokens.reversed.toList();
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) => _generateTab());
+    if (needsSwap && _mirrorsMotif) _mirrorMotif();
+    _generateTab();
   }
+
+  void _swapStrings() => _setStringRange(_endString, _startString);
 
   // --- Storage Operations ---
   Future<void> _loadPresetsFromDisk() async {
@@ -315,7 +349,6 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
   }
 
   LickPreset _createPresetObject(String name) {
-    _syncAccentPatternToMotif();
     return LickPreset(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       name: name,
@@ -358,6 +391,7 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
   }
 
   Future<void> _saveCurrentLick() async {
+    _flushGenerate();
     String? name = await StudioDialogs.showSavePresetDialog(context, "$_selectedKey $_selectedScale Lick");
     if (name != null) {
       setState(() => _savedPresets.insert(0, _createPresetObject(name)));
@@ -371,7 +405,8 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
     setState(() {
       _selectedKey = p.key; _selectedScale = p.scale; _selectedTuning = p.tuning;
       _selectedSystem = p.system; _customNpsProfile = p.customNps;
-      _customNpsController.text = _customNpsProfile; _startFret = p.startFret;
+      _startFret = p.startFret;
+      _npsParsed = NpsProfile.parse(_customNpsProfile);
       _selectedPathway = p.pathway; _selectedDirection = p.direction;
 
       if (p.system == "Single String Horizontal") {
@@ -399,6 +434,7 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
       _manualTabController.text = p.manualTabString;
 
       _selectionStart = -1; _selectionEnd = -1; _tapAnchorIndex = null;
+      _lastSyncedLickLength = -1; // the preset's accent is kept as saved (see _syncAccentToLick)
     });
     _changeGuitarSound(p.instrumentIndex); // calls setState itself: keep it outside
     _generateTab();
@@ -423,24 +459,95 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
     }
   }
 
-  void _syncAccentPatternToMotif() {
-    int expectedBeats = _dynamicBeatsPerMeasure;
-    List<String> accents = _customAccentController.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+  /// Lick length the accent field was last matched to; -1 = not yet (start-up
+  /// and preset load: only the automatic pattern is rewritten then).
+  int _lastSyncedLickLength = -1;
 
-    bool isAuto = accents.isEmpty || (accents.first == "1" && accents.skip(1).every((e) => e == "0"));
-    if (isAuto || accents.length != expectedBeats) {
-      String newAccentStr = List.generate(expectedBeats, (i) => i == 0 ? "1" : "0").join(",");
-      if (_customAccentController.text != newAccentStr && isAuto) {
-        _customAccentController.text = newAccentStr;
-      }
+  /// Keeps the accent pattern one value per note of the lick: "automatically
+  /// adds 10 digits when the motif has 10 tokens". Runs only when the lick
+  /// length CHANGES, never while the user is typing in the accent field (it
+  /// used to rewrite the field on every regeneration). The automatic pattern
+  /// ("1,0,0,...") is regenerated; a pattern the user designed is padded with 0
+  /// or cut, but only when the lick changed after start-up.
+  void _syncAccentToLick() {
+    final int length = _lickLength;
+    final bool lickChanged = _lastSyncedLickLength != -1;
+    final String text = _customAccentController.text;
+    String? next;
+    if (LickLength.isAutoAccent(text)) {
+      next = LickLength.autoAccent(length);
+    } else if (lickChanged) {
+      next = LickLength.resizeAccent(text, length);
     }
+    if (next != null && next != text) _customAccentController.text = next;
+    _lastSyncedLickLength = length;
+  }
+
+  // --- Debounced regeneration ---
+
+  Timer? _generateDebounce;
+  bool _pendingStopPlayback = false;
+
+  /// For text fields and held steppers: regenerate once input pauses instead of
+  /// on every keystroke / tick (each regeneration rebuilds the screen and tab).
+  /// [stopPlayback] false keeps audio running (tempo changes).
+  void _generateTabDebounced({bool stopPlayback = true, Duration delay = const Duration(milliseconds: 350)}) {
+    _pendingStopPlayback = _pendingStopPlayback || stopPlayback;
+    _generateDebounce?.cancel();
+    _generateDebounce = Timer(delay, () {
+      if (!mounted) return;
+      final bool stop = _pendingStopPlayback;
+      _pendingStopPlayback = false;
+      _generateTab(stopPlayback: stop);
+    });
+  }
+
+  /// Runs a pending debounced regeneration now. Called before anything that
+  /// reads the generated tab (play, copy, save) so it never sees stale notes.
+  void _flushGenerate() {
+    if (_generateDebounce?.isActive ?? false) {
+      _generateDebounce!.cancel();
+      final bool stop = _pendingStopPlayback;
+      _pendingStopPlayback = false;
+      _generateTab(stopPlayback: stop);
+    }
+  }
+
+  // --- NPS profile ---
+
+  /// Called on every edit of the NPS field. A valid profile regenerates the tab;
+  /// an invalid one only shows the error and keeps the last valid tab.
+  void _onNpsTextChanged(String text) {
+    final NpsProfile parsed = NpsProfile.parse(text);
+    setState(() => _npsParsed = parsed);
+    if (!parsed.isValid) return;
+    _customNpsProfile = parsed.canonical;
+    _generateTab();
+  }
+
+  /// Human readable notices for the current notes-per-string run.
+  List<String> _npsWarningsFor(LickPreset preset) {
+    final NpsFit? fit = _builder.analyzeNpsFit(preset);
+    if (fit == null) return const [];
+    final List<String> out = [];
+    if (fit.isShort) {
+      final String which = fit.shortStrings
+          .map((int s) => '${NpsProfile.stringNames[s - 1]} ${fit.generated[s]} of ${fit.requested[s]}')
+          .join(', ');
+      out.add('Only ${fit.generatedTotal} of ${fit.requestedTotal} notes fit below fret 24 ($which). Lower the start fret.');
+    }
+    if (fit.hasGaps) {
+      final List<int> first = fit.gaps.first;
+      out.add('${fit.skippedTotal} scale note(s) are skipped (first gap: string ${first[0]} to string ${first[1]}). Give string ${first[0]} more notes.');
+    }
+    return out;
   }
 
   // --- Tab Generation ---
   void _generateTab({bool stopPlayback = true}) {
     if (stopPlayback) _stopPlayback();
 
-    _syncAccentPatternToMotif();
+    if (_lickLength != _lastSyncedLickLength) _syncAccentToLick();
     LickPreset currentState = _createPresetObject("temp");
 
     // The builder switches the engine to the preset's tuning itself, so the
@@ -451,7 +558,29 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
       selectionEnd: _selectionEnd,
     );
 
+    final List<String> npsWarnings = _npsWarningsFor(currentState);
+    final String? rhythmWarning = _selectedRhythmPattern == "Custom Pattern"
+        ? FieldValidators.rhythm(_customRhythmController.text)
+        : null;
+    final String? accentWarning = FieldValidators.accent(_customAccentController.text);
+    final String? indexWarning = (_selectedSystem != StudioSystems.manual && _selectedPathway == "Custom Sequence (Indices)")
+        ? FieldValidators.indices(_customSequenceController.text, _builder.lastBaseNoteCount)
+        : null;
+
+    final MotifInfo? motifInfo = _builder.analyzeMotif(currentState);
+    final MotifFit? motifFit = motifInfo?.fit;
+    final String? motifWarning = (motifFit != null && motifFit.clamped > 0)
+        ? '${motifFit.clampedTokens.map(PathwaysSection.prettyToken).join(', ')} go past the last note of a short string and repeat it '
+            '(${motifFit.clamped} of ${motifFit.total} motif notes). Remove them or give those strings more notes.'
+        : null;
+
     setState(() {
+      _motifPaletteSize = motifInfo?.maxNotes;
+      _motifWarning = motifWarning;
+      _npsWarnings = npsWarnings;
+      _rhythmWarning = rhythmWarning;
+      _accentWarning = accentWarning;
+      _indexWarning = indexWarning;
       _currentSequence = sequence;
       _currentBeats = _builder.sequenceToBeats(sequence);
       if (_selectionEnd >= sequence.length || _selectionStart >= sequence.length) {
@@ -464,17 +593,7 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
         return;
       }
 
-      final int? autoNotes = _autoNotes;
-      _generatedTab = _engine.renderAsciiTab(
-        _currentSequence,
-        notesPerMeasure: _notesPerMeasure,
-        rhythmLabel: _selectedRhythmPattern,
-        nps: _currentNps,
-        measuresPerSystem: _measuresPerLine <= 0 ? 999 : _measuresPerLine,
-        beatsPerMeasure: _dynamicBeatsPerMeasure,
-        tempo: _tempo,
-        timeSignatureLabel: autoNotes != null ? "$autoNotes notes per bar" : null,
-      );
+      _generatedTab = _builder.renderTab(currentState, _currentSequence);
     });
     _saveSessionToDisk();
   }
@@ -525,12 +644,16 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
     return GpPlaybackPlan(events, t, startIdx);
   }
 
+  int _playCallCounter = 0;
+
   Future<void> _playLick({
     List<List<int>>? overrideSequence, int? overrideTempo, String? overrideRhythm,
     String? overrideCustomRhythm, String? overrideAccentPattern, String? overrideTuning,
     String? overrideKey, String? overrideScale, int? overrideInstrument, String? presetId
   }) async {
     if (!_midiService.isReady) return;
+    _flushGenerate();
+    final int playCall = ++_playCallCounter;
     final List<List<int>> seqToPlay = overrideSequence ?? _currentSequence;
     if (seqToPlay.isEmpty) return;
 
@@ -540,9 +663,12 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
     if (overrideInstrument != null && overrideInstrument != _selectedInstrumentIndex) {
       await _midiService.selectInstrument(overrideInstrument);
       _instrumentOverridden = true;
+      // A newer play request arrived while the instrument was switching: this
+      // one is stale and must not start (and kill the newer run).
+      if (playCall != _playCallCounter) return;
     }
 
-    final int tempo = (overrideTempo ?? _tempo).clamp(40, 300); // tempo 0 used to end in Infinity.round()
+    final int tempo = ParamRanges.tempo.clamp(overrideTempo ?? _tempo); // tempo 0 used to end in Infinity.round()
     final Map<int, int> openStrings = _engine.tunings[overrideTuning ?? _selectedTuning] ?? _engine.openStrings;
     final List<String> pattern = _builder.parsePatternString(overrideRhythm ?? _selectedRhythmPattern, customRhythmOverride: overrideCustomRhythm);
     final List<int> accents = _builder.parseAccentPattern(overrideAccentPattern ?? _customAccentController.text);
@@ -770,9 +896,70 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
     ));
   }
 
+  /// "Interactive Fretboard" header row plus the fretboard itself.
+  Widget _buildFretboardBlock() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      // The title gives way (ellipsis) so the row never overflows on a narrow
+                      // phone or with large system text; the chip and the eye icon keep their size.
+                      const Expanded(
+                        child: Text(
+                          "Interactive Fretboard",
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey),
+                        ),
+                      ),
+                      Tooltip(
+                        message: 'Show notes as sharps or flats',
+                        child: ChoiceChip(
+                          label: Text(_useFlats ? '\u266D flats' : '\u266F sharps', style: const TextStyle(fontSize: 12)),
+                          selected: _useFlats,
+                          onSelected: (v) => setState(() => _useFlats = v),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: _isFretboardVisible ? 'Hide fretboard' : 'Show fretboard',
+                        onPressed: () => setState(() => _isFretboardVisible = !_isFretboardVisible),
+                        icon: Icon(_isFretboardVisible ? Icons.visibility : Icons.visibility_off, color: Colors.grey, size: 24),
+                      ),
+                    ],
+                  ),
+                ),
+                if (_isFretboardVisible)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                    child: InteractiveFretboard(
+                      engine: _engine,
+                      selectedKey: _selectedKey,
+                      selectedScale: _selectedScale,
+                      startFret: _startFret,
+                      selectedTuning: _selectedTuning,
+                      activeNoteNotifier: _activeNoteNotifier,
+                      isManualMode: _selectedSystem == "Manual Entry",
+                      scrollController: _fretboardScrollController,
+                      onNoteTapped: _handleFretboardTap,
+                      onPlayNote: _auditionNote,
+                      useFlats: _useFlats,
+                    ),
+                  ),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+
   // --- Build ---
   @override
   Widget build(BuildContext context) {
+    // True while the on-screen keyboard is showing.
+    final bool keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final bool manualMode = _selectedSystem == StudioSystems.manual;
     final String instrumentKey = _guitarSounds.entries
         .firstWhere((e) => e.value == _selectedInstrumentIndex, orElse: () => _guitarSounds.entries.first)
         .key;
@@ -814,81 +1001,53 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
           KeepAliveWrapper(
             child: Column(
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text("Interactive Fretboard", style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey)),
-                      const Spacer(),
-                      Tooltip(
-                        message: 'Show notes as sharps or flats',
-                        child: ChoiceChip(
-                          label: Text(_useFlats ? '\u266D flats' : '\u266F sharps', style: const TextStyle(fontSize: 12)),
-                          selected: _useFlats,
-                          onSelected: (v) => setState(() => _useFlats = v),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: _isFretboardVisible ? 'Hide fretboard' : 'Show fretboard',
-                        onPressed: () => setState(() => _isFretboardVisible = !_isFretboardVisible),
-                        icon: Icon(_isFretboardVisible ? Icons.visibility : Icons.visibility_off, color: Colors.grey, size: 24),
-                      ),
-                    ],
+                // Transport bar: pinned while the keyboard is closed. It has no text
+                // fields, so it steps aside and gives the form the whole screen while
+                // the keyboard is open - unless audio is playing (Stop must stay reachable).
+                if (!keyboardOpen || _isPlaying) ...[
+                  PlaybackControlBar(
+                    isPlaying: _isPlaying,
+                    isMidiReady: _isMidiReady,
+                    isLooping: _isLooping,
+                    hasSequence: _currentSequence.isNotEmpty,
+                    hasSelection: _selectionStart != -1 && _selectionEnd != -1,
+                    selectionStart: _selectionStart,
+                    selectionEnd: _selectionEnd,
+                    endRests: _endRests,
+                    onEndRestsChanged: (v) {
+                      setState(() => _endRests = ParamRanges.endRests.clamp(v));
+                      _generateTab();
+                    },
+                    onPlay: _playLick,
+                    onStop: _stopPlayback,
+                    onToggleLoop: () {
+                      setState(() => _isLooping = !_isLooping);
+                      if (_isPlaying) _scheduler.loop = _isLooping;
+                    },
+                    onSave: _saveCurrentLick,
+                    onCopy: () {
+                      _flushGenerate();
+                      Clipboard.setData(ClipboardData(text: _generatedTab));
+                      _showMessage('Tab copied to clipboard');
+                    },
+                    onClearSelection: _clearSelection,
+                    onClearRests: _clearRests,
+                    hasRests: _endRests > 0,
                   ),
-                ),
-                if (_isFretboardVisible)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                    child: InteractiveFretboard(
-                      engine: _engine,
-                      selectedKey: _selectedKey,
-                      selectedScale: _selectedScale,
-                      startFret: _startFret,
-                      selectedTuning: _selectedTuning,
-                      activeNoteNotifier: _activeNoteNotifier,
-                      isManualMode: _selectedSystem == "Manual Entry",
-                      scrollController: _fretboardScrollController,
-                      onNoteTapped: _handleFretboardTap,
-                      onPlayNote: _auditionNote,
-                      useFlats: _useFlats,
-                    ),
-                  ),
-                const SizedBox(height: 8),
-                PlaybackControlBar(
-                  isPlaying: _isPlaying,
-                  isMidiReady: _isMidiReady,
-                  isLooping: _isLooping,
-                  hasSequence: _currentSequence.isNotEmpty,
-                  hasSelection: _selectionStart != -1 && _selectionEnd != -1,
-                  selectionStart: _selectionStart,
-                  selectionEnd: _selectionEnd,
-                  endRests: _endRests,
-                  onEndRestsChanged: (v) {
-                    setState(() => _endRests = v.clamp(0, 64).toInt());
-                    _generateTab();
-                  },
-                  onPlay: _playLick,
-                  onStop: _stopPlayback,
-                  onToggleLoop: () {
-                    setState(() => _isLooping = !_isLooping);
-                    if (_isPlaying) _scheduler.loop = _isLooping;
-                  },
-                  onSave: _saveCurrentLick,
-                  onCopy: () {
-                    Clipboard.setData(ClipboardData(text: _generatedTab));
-                    _showMessage('Tab copied to clipboard');
-                  },
-                  onClearSelection: _clearSelection,
-                  onClearRests: _clearRests,
-                  hasRests: _endRests > 0,
-                ),
-                const SizedBox(height: 4),
+                  const SizedBox(height: 4),
+                ],
+                // Manual Entry taps the fretboard constantly, so it stays pinned there;
+                // Offstage keeps its scroll position while the keyboard is open.
+                // In every other mode it scrolls with the form.
+                if (manualMode) Offstage(offstage: keyboardOpen, child: _buildFretboardBlock()),
                 Expanded(
                   child: SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
+                    // Dragging the form closes the keyboard.
+                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                     child: Column(
                       children: [
+                        if (!manualMode) _buildFretboardBlock(),
                         CollapsibleSection(
                           title: "  1. Theory & System",
                           isExpanded: _isTheoryExpanded,
@@ -898,7 +1057,8 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
                             manualSelectedDuration: _manualSelectedDuration, selectedKey: _selectedKey, availableKeys: _engine.noteMap.keys.toList(),
                             selectedScale: _selectedScale, availableScales: _engine.scaleFormulas.keys.toList(), selectedTuning: _selectedTuning, availableTunings: _engine.tunings.keys.toList(),
                             selectedSystem: _selectedSystem, availableSystems: _systems, singleStringTarget: _singleStringTarget, startString: _startString,
-                            endString: _endString, startFret: _startFret, customNpsController: _customNpsController,
+                            endString: _endString, startFret: _startFret,
+                            npsParsed: _npsParsed, npsWarnings: _npsWarnings,
                             onCursorLeft: () => _moveCursor(-1),
                             onCursorRight: () => _moveCursor(1),
                             onInsertRest: () => _insertManualToken("r"),
@@ -909,11 +1069,11 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
                             onTuningChanged: (v) { setState(() => _selectedTuning = v!); _generateTab(); },
                             onSystemChanged: (v) { setState(() { _selectedSystem = v!; if (v == "Manual Entry") { _isFretboardVisible = true; _isTabExpanded = true; } _selectionStart = -1; _selectionEnd = -1; _tapAnchorIndex = null; }); _generateTab(); },
                             onSingleStringTargetChanged: (v) { setState(() => _singleStringTarget = int.parse(v!)); _generateTab(); },
-                            onStartStringChanged: (v) { setState(() => _startString = int.parse(v!)); _generateTab(); },
-                            onEndStringChanged: (v) { setState(() => _endString = int.parse(v!)); _generateTab(); },
+                            onStartStringChanged: (v) => _setStringRange(int.parse(v!), _endString),
+                            onEndStringChanged: (v) => _setStringRange(_startString, int.parse(v!)),
                             onSwapStrings: _swapStrings,
-                            onCustomNpsChanged: (v) { _customNpsProfile = v; _generateTab(); },
-                            onStartFretChanged: (v) { setState(() => _startFret = v.clamp(0, 24).toInt()); _generateTab(); },
+                            onCustomNpsChanged: _onNpsTextChanged,
+                            onStartFretChanged: (v) { setState(() => _startFret = ParamRanges.startFret.clamp(v)); _generateTab(); },
                           ),
                         ),
                         if (_selectedSystem != "Manual Entry")
@@ -928,7 +1088,7 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
                               onDirectionChanged: (v) => _onDirectionChanged(v!),
                               onMotifAdded: (n) { setState(() => _motifTokens.add(MotifToken(UniqueKey().toString(), n))); _generateTab(); },
                               onMotifRemoved: (i) { setState(() => _motifTokens.removeAt(i)); _generateTab(); },
-                              onMotifReordered: (o, n) { setState(() { if(o<n)n--; _motifTokens.insert(n, _motifTokens.removeAt(o)); }); _generateTab(); },
+                              onMotifReordered: (o, n) { setState(() { _motifTokens.insert(n, _motifTokens.removeAt(o)); }); _generateTab(); },
                               onClearMotifs: () {
                                 final saved = List<MotifToken>.of(_motifTokens);
                                 setState(() => _motifTokens.clear());
@@ -938,7 +1098,9 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
                                   _generateTab();
                                 }));
                               },
-                              onCustomSequenceChanged: (_) => _generateTab(),
+                              onCustomSequenceChanged: (_) => _generateTabDebounced(),
+                              customSequenceWarning: _indexWarning,
+                              motifPaletteSize: _motifPaletteSize, motifWarning: _motifWarning,
                             ),
                           ),
                         CollapsibleSection(
@@ -948,26 +1110,28 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
                           child: FormattingSection(
                             selectedRhythmPattern: _selectedRhythmPattern, availableRhythmPatterns: _rhythmPatterns,
                             selectedTimeSignature: _selectedTimeSignature, availableTimeSignatures: _timeSignatures,
-                            tempo: _tempo, measuresPerLine: _measuresPerLine, patternMultiplier: _patternMultiplier, currentNps: _currentNps,
+                            tempo: _tempo, measuresPerLine: _measuresPerLine, patternMultiplier: _patternMultiplier, currentNps: _currentNps, peakNps: _peakNps,
                             customRhythmController: _customRhythmController, customAccentController: _customAccentController,
                             selectedInstrumentKey: instrumentKey, availableInstruments: _guitarSounds.keys.toList(),
                             breakInterval: _breakInterval, breakLength: _breakLength, endRests: _endRests,
                             onRhythmChanged: (v) { bool w = _isPlaying; setState(() => _selectedRhythmPattern = v!); _generateTab(); if (w) _playLick(); },
                             onTimeSignatureChanged: (v) { bool w = _isPlaying; setState(() => _selectedTimeSignature = v!); _generateTab(); if (w) _playLick(); },
                             onTempoChanged: (v) {
-                              setState(() => _tempo = v.clamp(40, 300).toInt());
+                              setState(() => _tempo = ParamRanges.tempo.clamp(v));
                               // Tempo does not change the notes: keep playing and just scale
                               // the clock. (Re-starting playback on every stepper tick raced.)
-                              _generateTab(stopPlayback: false);
+                              // The tab text is refreshed once the stepper pauses.
+                              _generateTabDebounced(stopPlayback: false, delay: const Duration(milliseconds: 150));
                               if (_isPlaying) _scheduler.speed = _tempo / _playTempo;
                             },
-                            onMeasuresChanged: (v) { setState(() => _measuresPerLine = v.clamp(0, 16).toInt()); _generateTab(); },
-                            onPatternMultiplierChanged: (v) { setState(() => _patternMultiplier = v.clamp(1, 32).toInt()); _generateTab(); },
-                            onCustomRhythmChanged: (_) => _generateTab(), onCustomAccentChanged: (_) => _generateTab(),
+                            onMeasuresChanged: (v) { setState(() => _measuresPerLine = ParamRanges.measuresPerLine.clamp(v)); _generateTab(); },
+                            onPatternMultiplierChanged: (v) { setState(() => _patternMultiplier = ParamRanges.patternMultiplier.clamp(v)); _generateTab(); },
+                            onCustomRhythmChanged: (_) => _generateTabDebounced(), onCustomAccentChanged: (_) => _generateTabDebounced(),
+                            customRhythmWarning: _rhythmWarning, customAccentWarning: _accentWarning,
                             onInstrumentChanged: (v) { if (v != null && _guitarSounds.containsKey(v)) _changeGuitarSound(_guitarSounds[v]!); },
-                            onBreakIntervalChanged: (v) { setState(() => _breakInterval = v.clamp(0, 64).toInt()); _generateTab(); },
-                            onBreakLengthChanged: (v) { setState(() => _breakLength = v.clamp(0, 32).toInt()); _generateTab(); },
-                            onEndRestsChanged: (v) { setState(() => _endRests = v.clamp(0, 64).toInt()); _generateTab(); },
+                            onBreakIntervalChanged: (v) { setState(() => _breakInterval = ParamRanges.breakInterval.clamp(v)); _generateTab(); },
+                            onBreakLengthChanged: (v) { setState(() => _breakLength = ParamRanges.breakLength.clamp(v)); _generateTab(); },
+                            onEndRestsChanged: (v) { setState(() => _endRests = ParamRanges.endRests.clamp(v)); _generateTab(); },
                           ),
                         ),
                         CollapsibleSection(
@@ -1026,7 +1190,7 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
             onReorderPresets: (o, n) async { setState(() { if(n>o)n--; _savedPresets.insert(n, _savedPresets.removeAt(o)); }); await _storage.savePresets(_savedPresets); },
             onImport: _importPresets
           ),
-          GpxTabScreen(),
+          const GpxTabScreen(),
         ],
       ),
     );

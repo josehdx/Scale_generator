@@ -832,18 +832,48 @@ class GpxParserService {
       covered += gap;
     }
 
+    // Written duration of every beat (the gap to the next beat).
+    final List<double> writtenDur = List<double>.generate(keys.length, (int k) {
+      final double pos = keys[k] / ticksPerQuarter;
+      if (k + 1 < keys.length) return keys[k + 1] / ticksPerQuarter - pos;
+      return durationAt[keys[k]] ?? 0.25;
+    });
+
+    // Triplet feel swings PAIRS: an on-the-beat note of exactly one swing unit
+    // (an eighth for "Triplet8th") followed directly by a second note of one
+    // unit. Swinging every unit-length beat is wrong: an eighth followed by two
+    // 16ths, or by a quarter, is not swung by Guitar Pro. Doing it anyway made
+    // the on-beat eighth longer without shortening anything, so every later
+    // note of the bar landed late (and the last ones spilled into the next
+    // bar). Rests count as a half of a pair.
+    final Set<int> swingLong = <int>{};
+    final Set<int> swingShort = <int>{};
+    if (swing != null) {
+      bool isUnit(int k) => (writtenDur[k] - swing.unit).abs() < 0.01;
+      for (int k = 0; k + 1 < keys.length; k++) {
+        final double pos = keys[k] / ticksPerQuarter;
+        final double slot = pos / swing.unit;
+        final bool onBeat = (slot.round() - slot).abs() < 0.02 && slot.round() % 2 == 0;
+        final double nextPos = keys[k + 1] / ticksPerQuarter;
+        if (onBeat && isUnit(k) && isUnit(k + 1) && (nextPos - (pos + swing.unit)).abs() < 0.01) {
+          swingLong.add(k);
+          swingShort.add(k + 1);
+        }
+      }
+    }
+
     for (int k = 0; k < keys.length; k++) {
       final int key = keys[k];
-      final double pos = key / ticksPerQuarter;
-      double dur = durationAt[key] ?? 0.25;
-      if (k + 1 < keys.length) dur = keys[k + 1] / ticksPerQuarter - pos;
+      final double dur = writtenDur[k];
       if (dur <= 0.0001) continue;
 
       double finalDur = dur;
-      if (swing != null && (dur - swing.unit).abs() < 0.01) {
-        final double slot = pos / swing.unit;
-        final bool onBeat = (slot.round() - slot).abs() < 0.02 && slot.round() % 2 == 0;
-        finalDur = onBeat ? dur * swing.longRatio : dur * (2.0 - swing.longRatio);
+      if (swing != null) {
+        if (swingLong.contains(k)) {
+          finalDur = dur * swing.longRatio;
+        } else if (swingShort.contains(k)) {
+          finalDur = dur * (2.0 - swing.longRatio);
+        }
       }
 
       final List<GpNote> notes = notesAt[key]!;

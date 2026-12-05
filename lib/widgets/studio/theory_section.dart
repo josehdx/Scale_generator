@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../models/param_ranges.dart';
+import '../../models/studio_systems.dart';
+import '../../utils/nps_profile.dart';
+import 'nps_editor.dart';
 import 'studio_components.dart';
 
 class TheorySection extends StatelessWidget {
@@ -17,7 +21,10 @@ class TheorySection extends StatelessWidget {
   final int endString;
   final int startFret;
   
-  final TextEditingController customNpsController;
+  /// Parsed NPS text (counts + error) and the run's fit warnings. The strings
+  /// are numbered 1 (high e) to 6 (low E), the same order as the text.
+  final NpsProfile npsParsed;
+  final List<String> npsWarnings;
 
   final VoidCallback onCursorLeft;
   final VoidCallback onCursorRight;
@@ -52,7 +59,8 @@ class TheorySection extends StatelessWidget {
     required this.startString,
     required this.endString,
     required this.startFret,
-    required this.customNpsController,
+    required this.npsParsed,
+    required this.npsWarnings,
     required this.onCursorLeft,
     required this.onCursorRight,
     required this.onInsertRest,
@@ -172,16 +180,38 @@ class TheorySection extends StatelessWidget {
             ],
           ],
         ),
+        if (!isManualMode && selectedSystem != StudioSystems.singleString && startString != endString)
+          Padding(
+            padding: const EdgeInsets.only(top: 4.0, left: 2.0, right: 2.0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Run: string $startString to string $endString (${startString > endString ? 'low to high pitch' : 'high to low pitch'}). '
+                'Loop Direction follows the string order.',
+                style: const TextStyle(fontSize: 11, color: Colors.grey),
+              ),
+            ),
+          ),
         
-        if (selectedSystem == "Custom Notes-Per-String")
+        if (!isManualMode && StudioSystems.hint(selectedSystem).isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4.0, left: 2.0, right: 2.0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(StudioSystems.hint(selectedSystem), style: const TextStyle(fontSize: 11, color: Colors.grey)),
+            ),
+          ),
+
+        if (selectedSystem == StudioSystems.customNps)
           Padding(
             padding: const EdgeInsets.only(top: 8.0),
-            child: StudioTextField(
-              label: "NPS Profile (e, B, G, D, A, E)",
-              hintText: "e.g., 3, 4, 3, 4, 3, 3",
-              controller: customNpsController,
-              onChanged: onCustomNpsChanged,
-            ),
+            child: NpsEditor(profile: npsParsed, onChanged: onCustomNpsChanged),
+          ),
+
+        if (!isManualMode && npsWarnings.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8.0),
+            child: _NpsWarnings(messages: npsWarnings),
           ),
           
         if (isManualMode)
@@ -189,9 +219,9 @@ class TheorySection extends StatelessWidget {
             margin: const EdgeInsets.only(top: 12.0, bottom: 4.0),
             padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
             decoration: BoxDecoration(
-              color: Colors.blue.shade900.withOpacity(0.3), 
+              color: Colors.blue.shade900.withValues(alpha: 0.3), 
               borderRadius: BorderRadius.circular(8), 
-              border: Border.all(color: Colors.blueAccent.withOpacity(0.5))
+              border: Border.all(color: Colors.blueAccent.withValues(alpha: 0.5))
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -223,10 +253,10 @@ class TheorySection extends StatelessWidget {
                 Text("Start Fret: $startFret"),
                 Expanded(
                   child: Slider(
-                    value: startFret.toDouble(),
-                    min: 0,
-                    max: 20,
-                    divisions: 20,
+                    value: ParamRanges.startFret.clamp(startFret).toDouble(),
+                    min: ParamRanges.startFret.min.toDouble(),
+                    max: ParamRanges.startFret.max.toDouble(),
+                    divisions: ParamRanges.startFret.max - ParamRanges.startFret.min,
                     label: startFret.toString(),
                     onChanged: (val) => onStartFretChanged(val.toInt()),
                   ),
@@ -235,6 +265,39 @@ class TheorySection extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Amber notice for runs that lose notes above fret 24 or skip scale notes.
+class _NpsWarnings extends StatelessWidget {
+  final List<String> messages;
+  const _NpsWarnings({required this.messages});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+      decoration: BoxDecoration(
+        color: const Color(0x1AFFB300),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: const Color(0x66FFB300)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.warning_amber_rounded, size: 18, color: Colors.amber),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final String m in messages) Text(m, style: const TextStyle(fontSize: 12)),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

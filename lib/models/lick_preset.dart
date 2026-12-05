@@ -1,3 +1,6 @@
+import 'preset_migrations.dart';
+import 'studio_systems.dart';
+
 class LickPreset {
   final String id, name, key, scale, tuning, system, fragment, customNps, pathway, direction, motifString, rhythm, customRhythmString, customAccentString, manualTabString, timeSignature, tabOutput;
   final int startFret, tempo, measuresPerLine, breakInterval, breakLength, endRests, instrumentIndex, patternMultiplier;
@@ -50,7 +53,8 @@ class LickPreset {
     'customAccentString': customAccentString, 'manualTabString': manualTabString, 'timeSignature': timeSignature,
     'tempo': tempo, 'measuresPerLine': measuresPerLine, 'breakInterval': breakInterval,
     'breakLength': breakLength, 'endRests': endRests, 'tabOutput': tabOutput, 'instrumentIndex': instrumentIndex,
-    'patternMultiplier': patternMultiplier, 'createdAt': createdAt.toIso8601String()
+    'patternMultiplier': patternMultiplier, 'createdAt': createdAt.toIso8601String(),
+    PresetMigrations.versionKey: PresetMigrations.currentVersion,
   };
 
   // Every field is read defensively: a value of the wrong type (hand-edited or
@@ -68,7 +72,9 @@ class LickPreset {
     return d;
   }
 
-  factory LickPreset.fromJson(Map<String, dynamic> json) {
+  factory LickPreset.fromJson(Map<String, dynamic> raw) {
+    // Old files are upgraded first (see PresetMigrations), then read defensively.
+    final Map<String, dynamic> json = PresetMigrations.migrate(raw);
     final rawRhythm = _s(json, 'rhythm', 'Straight 16ths');
     return LickPreset(
       id: _s(json, 'id', ''),
@@ -76,7 +82,7 @@ class LickPreset {
       key: _s(json, 'key', 'C'),
       scale: _s(json, 'scale', 'Minor Pentatonic'),
       tuning: _s(json, 'tuning', 'Standard E'),
-      system: _s(json, 'system', 'Box Position / CAGED'),
+      system: StudioSystems.migrate(_s(json, 'system', StudioSystems.fretWindow)),
       fragment: _s(json, 'fragment', 'Full 6 Strings'),
       customNps: _s(json, 'customNps', '3,3,3,3,3,3'),
       startFret: _i(json, 'startFret', 5),

@@ -136,7 +136,6 @@ class _Spec {
     required this.nominalEndMs,
     required this.endMs,
     required this.firstSegmentMs,
-    this.slideTarget,
   });
 }
 

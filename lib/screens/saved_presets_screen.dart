@@ -253,7 +253,7 @@ class _SavedPresetsScreenState extends State<SavedPresetsScreen> with AutomaticK
       children: [
         Container(
           padding: const EdgeInsets.all(8.0),
-          color: hasSelection ? Colors.blue.withOpacity(0.15) : Colors.transparent,
+          color: hasSelection ? Colors.blue.withValues(alpha: 0.15) : Colors.transparent,
           child: hasSelection
               ? Row(
                   children: [
@@ -416,9 +416,9 @@ class _SavedPresetsScreenState extends State<SavedPresetsScreen> with AutomaticK
                 )
               : ReorderableListView.builder(
                   itemCount: _sortedPresets.length,
-                  onReorder: (oldIndex, newIndex) {
+                  // onReorderItem already passes the index adjusted for the removed item.
+                  onReorderItem: (oldIndex, newIndex) {
                     final sorted = _sortedPresets;
-                    if (newIndex > oldIndex) newIndex--;
                     final moved = sorted[oldIndex];
                     final origOld = widget.savedPresets.indexWhere((p) => p.id == moved.id);
                     int origNew;
@@ -448,13 +448,13 @@ class _SavedPresetsScreenState extends State<SavedPresetsScreen> with AutomaticK
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                         side: BorderSide(
-                          color: isActive ? Colors.green.withOpacity(0.5) : Colors.transparent,
+                          color: isActive ? Colors.green.withValues(alpha: 0.5) : Colors.transparent,
                           width: 1.0,
                         ),
                       ),
                       color: isSelected
-                          ? Colors.blue.withOpacity(0.2)
-                          : (isPlayingThis ? Colors.green.withOpacity(0.15) : (isActive ? Colors.green.withOpacity(0.05) : Colors.grey.shade900)),
+                          ? Colors.blue.withValues(alpha: 0.2)
+                          : (isPlayingThis ? Colors.green.withValues(alpha: 0.15) : (isActive ? Colors.green.withValues(alpha: 0.05) : Colors.grey.shade900)),
                       child: Container(
                         key: _itemKeys[preset.id],
                         child: ListTile(

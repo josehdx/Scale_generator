@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'dart:math';
 
 /// Extracted dialogs and bottom sheets for the studio screen.
 class StudioDialogs {

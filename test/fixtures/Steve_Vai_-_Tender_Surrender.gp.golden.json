@@ -1,0 +1,47 @@
+{
+  "bars": 81,
+  "playOrderLength": 81,
+  "totalMs": 289091,
+  "tracks": [
+    {
+      "name": "Clean tone",
+      "strings": 6,
+      "beats": 502,
+      "notes": 729,
+      "minPitch": 40,
+      "maxPitch": 81
+    },
+    {
+      "name": "Distorsion",
+      "strings": 6,
+      "beats": 752,
+      "notes": 724,
+      "minPitch": 40,
+      "maxPitch": 86
+    },
+    {
+      "name": "Bass",
+      "strings": 4,
+      "beats": 176,
+      "notes": 149,
+      "minPitch": 28,
+      "maxPitch": 40
+    },
+    {
+      "name": "Distorsion 2",
+      "strings": 7,
+      "beats": 158,
+      "notes": 145,
+      "minPitch": 35,
+      "maxPitch": 88
+    },
+    {
+      "name": "Batterie",
+      "strings": 6,
+      "beats": 687,
+      "notes": 947,
+      "minPitch": 35,
+      "maxPitch": 57
+    }
+  ]
+}

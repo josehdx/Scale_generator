@@ -1,0 +1,47 @@
+{
+  "bars": 223,
+  "playOrderLength": 260,
+  "totalMs": 337297,
+  "tracks": [
+    {
+      "name": "Dave",
+      "strings": 6,
+      "beats": 1640,
+      "notes": 2206,
+      "minPitch": 40,
+      "maxPitch": 74
+    },
+    {
+      "name": "Marty",
+      "strings": 6,
+      "beats": 1742,
+      "notes": 1953,
+      "minPitch": 40,
+      "maxPitch": 88
+    },
+    {
+      "name": "Voices",
+      "strings": 6,
+      "beats": 429,
+      "notes": 271,
+      "minPitch": 61,
+      "maxPitch": 69
+    },
+    {
+      "name": "David",
+      "strings": 4,
+      "beats": 1499,
+      "notes": 1332,
+      "minPitch": 28,
+      "maxPitch": 57
+    },
+    {
+      "name": "Nick",
+      "strings": 6,
+      "beats": 1457,
+      "notes": 1946,
+      "minPitch": 35,
+      "maxPitch": 53
+    }
+  ]
+}

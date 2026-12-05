@@ -1,0 +1,23 @@
+{
+  "bars": 67,
+  "playOrderLength": 67,
+  "totalMs": 134000,
+  "tracks": [
+    {
+      "name": "Lead Guitar",
+      "strings": 6,
+      "beats": 218,
+      "notes": 195,
+      "minPitch": 50,
+      "maxPitch": 81
+    },
+    {
+      "name": "Rhythm Guitar",
+      "strings": 6,
+      "beats": 302,
+      "notes": 1504,
+      "minPitch": 43,
+      "maxPitch": 74
+    }
+  ]
+}

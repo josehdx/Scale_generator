@@ -60,7 +60,7 @@ class BendPainter extends CustomPainter {
 
       final double startY = topMargin + lineHeight + ((note.stringNum - 1) * lineHeight) + (lineHeight / 2);
       final double startX = size.width / 2;
-      final double apexY = 16.0; 
+      const double apexY = 16.0;
 
       final path = Path();
       path.moveTo(startX, startY);
@@ -81,13 +81,21 @@ class BendPainter extends CustomPainter {
 
   void _drawBendText(Canvas canvas, TextPainter textPainter, double offsetSemitones, double x, double y) {
     String text = "";
-    if (offsetSemitones == 1.0) text = "1/2";
-    else if (offsetSemitones == 2.0) text = "full";
-    else if (offsetSemitones == 3.0) text = "1 1/2";
-    else if (offsetSemitones == 4.0) text = "2";
-    else if (offsetSemitones == 0.5) text = "1/4";
-    else if (offsetSemitones > 0) text = (offsetSemitones / 2).toStringAsFixed(1);
-    else return;
+    if (offsetSemitones == 1.0) {
+      text = "1/2";
+    } else if (offsetSemitones == 2.0) {
+      text = "full";
+    } else if (offsetSemitones == 3.0) {
+      text = "1 1/2";
+    } else if (offsetSemitones == 4.0) {
+      text = "2";
+    } else if (offsetSemitones == 0.5) {
+      text = "1/4";
+    } else if (offsetSemitones > 0) {
+      text = (offsetSemitones / 2).toStringAsFixed(1);
+    } else {
+      return;
+    }
 
     textPainter.text = TextSpan(
       text: text,
@@ -522,7 +530,7 @@ class _InteractiveTabDisplayState extends State<InteractiveTabDisplay> {
           color: isPlaying
               ? Colors.amber.shade400
               : (isSelected
-                  ? Colors.blue.shade700.withOpacity(0.6)
+                  ? Colors.blue.shade700.withValues(alpha: 0.6)
                   : Colors.transparent),
           borderRadius: BorderRadius.circular(2),
         ),

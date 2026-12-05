@@ -1,8 +1,9 @@
+// ignore_for_file: avoid_print
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
-import '../lib/services/gpx_parser_service.dart';
-import '../lib/utils/gp_timeline.dart';
+import 'package:tab_generator/services/gpx_parser_service.dart';
+import 'package:tab_generator/utils/gp_timeline.dart';
 
 void main() {
   test('Headless MIDI generation test', () async {

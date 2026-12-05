@@ -41,7 +41,7 @@ class PlaybackScheduler {
 
   List<ScheduledMidiEvent> _events = const [];
   double _durationMs = 0.0;
-  bool _loop = false;
+  bool loop = false;
   double _speed = 1.0;
 
   final Stopwatch _clock = Stopwatch();
@@ -65,7 +65,6 @@ class PlaybackScheduler {
   bool get isRunning => _running;
   double get speed => _speed;
   double get durationMs => _durationMs;
-  bool get loop => _loop;
 
   /// Current musical position (ms at 100% speed).
   double get positionMs {
@@ -76,7 +75,6 @@ class PlaybackScheduler {
     return p > _durationMs ? _durationMs : p;
   }
 
-  set loop(bool v) => _loop = v;
 
   /// Changes speed immediately, even in the middle of a run.
   set speed(double v) {
@@ -106,7 +104,7 @@ class PlaybackScheduler {
     _silenceAll(); // never leave the previous run's notes hanging
     _events = events;
     _durationMs = durationMs;
-    _loop = loop;
+    this.loop = loop;
     _basePosMs = fromMs.clamp(0.0, durationMs).toDouble();
     _next = _indexAtOrAfter(_basePosMs);
     _lastBeat = -1;
@@ -137,7 +135,7 @@ class PlaybackScheduler {
     _silenceAll();
     _events = events;
     _durationMs = durationMs;
-    _loop = loop;
+    this.loop = loop;
     _running = false;
     _basePosMs = 0.0;
     _next = 0;
@@ -282,7 +280,7 @@ class PlaybackScheduler {
 
       if (_next >= _events.length && pos >= _durationMs - 0.5) {
         _silenceAll();
-        if (_loop && token == _token && _durationMs > 0) {
+        if (loop && token == _token && _durationMs > 0) {
           _basePosMs = 0.0;
           _next = 0;
           _lastBeat = -1;

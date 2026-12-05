@@ -1,4 +1,9 @@
+import '../utils/direction_rules.dart';
+import '../utils/lick_length.dart';
+import '../utils/nps_profile.dart';
 import 'lick_preset.dart';
+import 'param_ranges.dart';
+import 'studio_systems.dart';
 
 class PresetValidationIssue {
   final String field;
@@ -16,44 +21,32 @@ class PresetSanitizer {
   static (LickPreset healedPreset, List<PresetValidationIssue> issues) validateAndSanitize(LickPreset preset) {
     List<PresetValidationIssue> issues = [];
     
-    // 1. Calculate expected accent count based on Time Signature or Pathway
-    int expectedLength = 4;
-    
-    if (preset.timeSignature != "Auto") {
-      int? parsedSig = int.tryParse(preset.timeSignature.split('/')[0]);
-      if (parsedSig != null && parsedSig > 0) {
-        expectedLength = parsedSig;
-      }
-    } else {
-      if (preset.system == "Manual Entry") {
-        expectedLength = 4;
-      } else if (preset.pathway == "3-Step Triplet") {
-        expectedLength = 3;
-      } else if (preset.pathway == "Custom Motif Builder" && preset.system != "Manual Entry") {
-        if (preset.motifString.isNotEmpty) {
-          expectedLength = preset.motifString.split(',').where((e) => e.trim().isNotEmpty).length;
-        }
-      } else if (preset.pathway == "Custom Sequence (Indices)" && preset.system != "Manual Entry") {
-        int count = preset.motifString.split(',').where((e) => e.trim().isNotEmpty).length;
-        if (count > 0) expectedLength = count;
-      }
-    }
+    // 1. The accent pattern has one value per note of the lick (motif tokens,
+    //    indices or triplet; 4 otherwise). The time signature does not matter.
+    final int tokens = LickLength.countTokens(preset.motifString);
+    final int expectedLength = LickLength.of(
+      system: preset.system,
+      pathway: preset.pathway,
+      motifTokens: tokens,
+      indexCount: tokens,
+    );
 
     String sanitizedAccent = preset.customAccentString;
-    List<String> currentAccents = preset.customAccentString.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    final List<String> currentAccents =
+        preset.customAccentString.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
 
-    // 2. Detect Accent Length Mismatch
+    // 2. Accent length mismatch
     if (currentAccents.length != expectedLength) {
-      // Check if current accents are in auto-generated format (first beat 1, remaining beats 0)
-      bool isAuto = currentAccents.isEmpty || 
-          (currentAccents.first == "1" && currentAccents.skip(1).every((e) => e == "0"));
-      // Auto-expand/contract accent length
-      sanitizedAccent = List.generate(expectedLength, (i) => i == 0 ? "1" : "0").join(",");
-      // ONLY report a warning issue if the user had typed a custom non-default accent pattern
-      if (!isAuto) {
+      final bool isAuto = LickLength.isAutoAccent(preset.customAccentString);
+      if (isAuto) {
+        // The automatic pattern simply follows the lick: "1,0,0,0..." with N values.
+        sanitizedAccent = LickLength.autoAccent(expectedLength);
+      } else {
+        // A pattern the user designed keeps its accents: pad with 0 or cut.
+        sanitizedAccent = LickLength.resizeAccent(preset.customAccentString, expectedLength);
         issues.add(PresetValidationIssue(
           field: "customAccentString",
-          message: "Custom accent pattern length (${currentAccents.length}) did not match sequence length ($expectedLength). Auto-adjusted.",
+          message: "Accent pattern had ${currentAccents.length} values for a lick of $expectedLength notes. Resized to $expectedLength.",
         ));
       }
     }
@@ -100,6 +93,21 @@ class PresetSanitizer {
     return (healed, issues);
   }
 
+  /// The strings decide which way the run sweeps, so a direction label that
+  /// disagrees with them is corrected (the sound of old presets is unchanged;
+  /// only the label was wrong).
+  static String _directionMatchingStrings(String direction, String fragment, String system) {
+    if (system == StudioSystems.singleString) return direction;
+    final RegExpMatch? m = RegExp(r'^\s*(\d+)\s*-\s*(\d+)\s*$').firstMatch(fragment);
+    if (m == null) return direction;
+    return DirectionRules.matching(direction, int.parse(m.group(1)!), int.parse(m.group(2)!));
+  }
+
+  static String _healNps(String text) {
+    final NpsProfile nps = NpsProfile.parse(text);
+    return nps.isValid ? nps.canonical : NpsProfile.defaultCounts.join(',');
+  }
+
   /// Makes a preset that came from disk / import / an old app version safe to
   /// load: every dropdown value must exist in its option list, numbers are
   /// clamped to the ranges the UI offers, and string fields cannot crash the
@@ -134,21 +142,22 @@ class PresetSanitizer {
       key: pick(p.key, keys, "C"),
       scale: pick(p.scale, scales, "Minor Pentatonic"),
       tuning: pick(p.tuning, tunings, "Standard E"),
-      system: pick(p.system, systems, "Box Position / CAGED"),
+      system: pick(StudioSystems.migrate(p.system), systems, StudioSystems.fretWindow),
       pathway: pick(p.pathway, pathways, "Straight Linear"),
-      direction: pick(p.direction, directions, "Ascend -> Descend"),
+      direction: _directionMatchingStrings(pick(p.direction, directions, "Ascend -> Descend"), fragment, p.system),
       timeSignature: pick(p.timeSignature, timeSignatures, "Auto"),
       rhythm: pick(p.rhythm, rhythms, "Straight 16ths"),
       fragment: fragment,
-      tempo: p.tempo.clamp(40, 300),
-      startFret: p.startFret.clamp(0, 24),
-      measuresPerLine: p.measuresPerLine.clamp(0, 16),
-      breakInterval: p.breakInterval.clamp(0, 64),
-      breakLength: p.breakLength.clamp(0, 32),
-      endRests: p.endRests.clamp(0, 64),
-      patternMultiplier: p.patternMultiplier.clamp(1, 32),
+      tempo: ParamRanges.tempo.clamp(p.tempo),
+      startFret: ParamRanges.startFret.clamp(p.startFret),
+      measuresPerLine: ParamRanges.measuresPerLine.clamp(p.measuresPerLine),
+      breakInterval: ParamRanges.breakInterval.clamp(p.breakInterval),
+      breakLength: ParamRanges.breakLength.clamp(p.breakLength),
+      endRests: ParamRanges.endRests.clamp(p.endRests),
+      patternMultiplier: ParamRanges.patternMultiplier.clamp(p.patternMultiplier),
       instrumentIndex: instrumentIndexes.contains(p.instrumentIndex) ? p.instrumentIndex : instrumentIndexes.first,
-      customNps: p.customNps.trim().isEmpty ? "3,3,3,3,3,3" : p.customNps,
+      // Canonical "a,b,c,d,e,f" (string 1 to 6); an invalid text becomes plain 3 per string.
+      customNps: _healNps(p.customNps),
       customAccentString: p.customAccentString.trim().isEmpty ? "1,0,0,0" : p.customAccentString,
       customRhythmString: p.customRhythmString.trim().isEmpty ? "16,16,8" : p.customRhythmString,
     );

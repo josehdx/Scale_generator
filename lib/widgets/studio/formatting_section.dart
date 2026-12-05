@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../models/param_ranges.dart';
 import 'studio_components.dart';
 
 class FormattingSection extends StatelessWidget {
@@ -10,6 +11,10 @@ class FormattingSection extends StatelessWidget {
   final int measuresPerLine;
   final int patternMultiplier;
   final String currentNps;
+
+  /// Notes/sec of the fastest note when it differs from the average (e.g. the
+  /// 16ths of a gallop); null when every note has the same speed.
+  final String? peakNps;
   final TextEditingController customRhythmController;
   final TextEditingController customAccentController;
   final String selectedInstrumentKey;
@@ -17,6 +22,10 @@ class FormattingSection extends StatelessWidget {
   final int breakInterval;
   final int breakLength;
   final int endRests;
+
+  /// Feedback for the free-text fields (null = everything is used as typed).
+  final String? customRhythmWarning;
+  final String? customAccentWarning;
   
   final ValueChanged<String?> onRhythmChanged;
   final ValueChanged<String?> onTimeSignatureChanged;
@@ -40,6 +49,7 @@ class FormattingSection extends StatelessWidget {
     required this.measuresPerLine,
     required this.patternMultiplier,
     required this.currentNps,
+    this.peakNps,
     required this.customRhythmController,
     required this.customAccentController,
     required this.selectedInstrumentKey,
@@ -58,6 +68,8 @@ class FormattingSection extends StatelessWidget {
     required this.onBreakIntervalChanged,
     required this.onBreakLengthChanged,
     required this.onEndRestsChanged,
+    this.customRhythmWarning,
+    this.customAccentWarning,
   });
 
   @override
@@ -97,8 +109,8 @@ class FormattingSection extends StatelessWidget {
               child: StudioStepperField(
                 label: 'Tempo', 
                 value: tempo, 
-                min: 40,
-                max: 300,
+                min: ParamRanges.tempo.min,
+                max: ParamRanges.tempo.max,
                 onChanged: onTempoChanged
               ),
             ),
@@ -108,6 +120,8 @@ class FormattingSection extends StatelessWidget {
               child: StudioNumberField(
                 label: 'Bars/Row', 
                 value: measuresPerLine, 
+                min: ParamRanges.measuresPerLine.min,
+                max: ParamRanges.measuresPerLine.max,
                 onChanged: onMeasuresChanged
               ),
             ),
@@ -117,26 +131,29 @@ class FormattingSection extends StatelessWidget {
               child: StudioNumberField(
                 label: 'X Pattern', 
                 value: patternMultiplier, 
+                min: ParamRanges.patternMultiplier.min,
+                max: ParamRanges.patternMultiplier.max,
                 onChanged: onPatternMultiplierChanged
               ),
             ),
           ],
         ),
+        const _Caption('Bars/Row: bars per line of the tab (0 = the whole tab on one line).'),
         Padding(
           padding: const EdgeInsets.only(top: 12.0, bottom: 8.0),
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
             decoration: BoxDecoration(
-              color: Colors.blue.withOpacity(0.1),
+              color: Colors.blue.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: Colors.blueAccent.withOpacity(0.3)),
+              border: Border.all(color: Colors.blueAccent.withValues(alpha: 0.3)),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text("Peak Physical Speed:", style: TextStyle(fontSize: 12, color: Colors.grey)),
+                const Text("Speed:", style: TextStyle(fontSize: 12, color: Colors.grey)),
                 Text(
-                  "$currentNps NPS", 
+                  peakNps != null ? "$currentNps avg | $peakNps peak notes/sec" : "$currentNps notes/sec", 
                   style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.blueAccent)
                 ),
               ],
@@ -151,6 +168,8 @@ class FormattingSection extends StatelessWidget {
               hintText: "e.g. 16,16,8,4",
               controller: customRhythmController,
               onChanged: onCustomRhythmChanged,
+              numberList: true,
+              warningText: customRhythmWarning,
             ),
           ),
         Padding(
@@ -160,6 +179,8 @@ class FormattingSection extends StatelessWidget {
             hintText: "e.g., 1,0,0,0",
             controller: customAccentController,
             onChanged: onCustomAccentChanged,
+            numberList: true,
+            warningText: customAccentWarning,
           ),
         ),
         Row(
@@ -175,24 +196,41 @@ class FormattingSection extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.only(top: 4, bottom: 4, left: 6, right: 6),
                 decoration: BoxDecoration(
-                  color: Colors.amber.withOpacity(0.05),
+                  color: Colors.amber.withValues(alpha: 0.05),
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: Colors.amber.withOpacity(0.3)),
+                  border: Border.all(color: Colors.amber.withValues(alpha: 0.3)),
                 ),
                 child: Row(
                   children: [
-                    Expanded(child: StudioNumberField(label: 'Inter. Break', value: breakInterval, onChanged: onBreakIntervalChanged)),
+                    Expanded(child: StudioNumberField(label: 'Inter. Break', value: breakInterval, min: ParamRanges.breakInterval.min, max: ParamRanges.breakInterval.max, onChanged: onBreakIntervalChanged)),
                     const SizedBox(width: 6),
-                    Expanded(child: StudioNumberField(label: 'Inter. Length', value: breakLength, onChanged: onBreakLengthChanged)),
+                    Expanded(child: StudioNumberField(label: 'Inter. Length', value: breakLength, min: ParamRanges.breakLength.min, max: ParamRanges.breakLength.max, onChanged: onBreakLengthChanged)),
                   ],
                 ),
               ),
             ),
             const SizedBox(width: 8),
-            Expanded(flex: 2, child: StudioNumberField(label: 'Rests', value: endRests, onChanged: onEndRestsChanged)),
+            Expanded(flex: 2, child: StudioNumberField(label: 'Loop gap', value: endRests, min: ParamRanges.endRests.min, max: ParamRanges.endRests.max, onChanged: onEndRestsChanged)),
           ],
         ),
+        const _Caption('Inter. Break: pause after every N notes, lasting Inter. Length silent notes (0 in either = no pause). Loop gap: silent notes added at the end, so loops breathe before they repeat.'),
       ],
+    );
+  }
+}
+
+class _Caption extends StatelessWidget {
+  final String text;
+  const _Caption(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 4.0, left: 2.0, right: 2.0),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(text, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+      ),
     );
   }
 }

@@ -1,0 +1,47 @@
+{
+  "bars": 92,
+  "playOrderLength": 123,
+  "totalMs": 327025,
+  "tracks": [
+    {
+      "name": "Intro Guitar",
+      "strings": 6,
+      "beats": 172,
+      "notes": 220,
+      "minPitch": 43,
+      "maxPitch": 74
+    },
+    {
+      "name": "Rhythm Guitar 1",
+      "strings": 6,
+      "beats": 867,
+      "notes": 868,
+      "minPitch": 47,
+      "maxPitch": 68
+    },
+    {
+      "name": "Rhythm Guitar 2",
+      "strings": 6,
+      "beats": 944,
+      "notes": 3082,
+      "minPitch": 40,
+      "maxPitch": 68
+    },
+    {
+      "name": "Solo/Fills",
+      "strings": 6,
+      "beats": 338,
+      "notes": 257,
+      "minPitch": 64,
+      "maxPitch": 83
+    },
+    {
+      "name": "Bass",
+      "strings": 4,
+      "beats": 718,
+      "notes": 699,
+      "minPitch": 33,
+      "maxPitch": 43
+    }
+  ]
+}

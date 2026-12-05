@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../models/motif_token.dart';
+import '../../models/studio_systems.dart';
 import 'studio_components.dart';
 
 class PathwaysSection extends StatelessWidget {
@@ -10,6 +11,16 @@ class PathwaysSection extends StatelessWidget {
   final String selectedSystem;
   final List<MotifToken> motifTokens;
   final TextEditingController customSequenceController;
+
+  /// Which of the typed indices the generator will skip (null = all used).
+  final String? customSequenceWarning;
+
+  /// How many Low / High notes really exist (most notes on any string in the
+  /// range); null = use the old per-system guess.
+  final int? motifPaletteSize;
+
+  /// Which motif notes repeat a string's last note because the string is short.
+  final String? motifWarning;
 
   final ValueChanged<String?> onPathwayChanged;
   final ValueChanged<String?> onDirectionChanged;
@@ -35,11 +46,14 @@ class PathwaysSection extends StatelessWidget {
     required this.onMotifReordered,
     required this.onClearMotifs,
     required this.onCustomSequenceChanged,
+    this.customSequenceWarning,
+    this.motifPaletteSize,
+    this.motifWarning,
   });
 
   /// "L2" -> "Low 2", "H1" -> "High 1". The stored token stays "L2" (the engine
   /// and saved presets use it); only the label changes.
-  static String _pretty(String v) {
+  static String prettyToken(String v) {
     if (v.length >= 2 && (v[0] == 'L' || v[0] == 'H') && int.tryParse(v.substring(1)) != null) {
       return '${v[0] == 'L' ? 'Low' : 'High'} ${v.substring(1)}';
     }
@@ -47,18 +61,33 @@ class PathwaysSection extends StatelessWidget {
   }
 
   Widget _buildMotifChipBuilder() {
+    // The palette offers only notes that exist. The old fixed guesses (6 for 3NPS
+    // although a string has 3 notes, 8 for custom NPS) offered notes that were
+    // silently replaced by the last note of the string.
     int maxNotes = 4;
-    if (selectedSystem == "3-Note-Per-String (3NPS)") maxNotes = 6;
-    else if (selectedSystem == "Box Position / CAGED") maxNotes = 4;
-    else if (selectedSystem == "Custom Notes-Per-String") maxNotes = 8;
-    else if (selectedSystem == "Single String Horizontal") maxNotes = 8;
+    if (selectedSystem == StudioSystems.threeNps) {
+      maxNotes = 3;
+    } else if (StudioSystems.migrate(selectedSystem) == StudioSystems.fretWindow) {
+      maxNotes = 4;
+    } else if (selectedSystem == StudioSystems.customNps) {
+      maxNotes = 8;
+    } else if (selectedSystem == StudioSystems.singleString) {
+      maxNotes = 8;
+    }
+    if (motifPaletteSize != null) maxNotes = motifPaletteSize!.clamp(1, 16);
     
     List<String> availableNotes = [];
     if (selectedSystem == "Single String Horizontal") {
-      for(int i = 1; i <= maxNotes; i++) availableNotes.add("$i");
+      for (int i = 1; i <= maxNotes; i++) {
+        availableNotes.add("$i");
+      }
     } else {
-      for(int i = 1; i <= maxNotes; i++) availableNotes.add("L$i");
-      for(int i = 1; i <= maxNotes; i++) availableNotes.add("H$i");
+      for (int i = 1; i <= maxNotes; i++) {
+        availableNotes.add("L$i");
+      }
+      for (int i = 1; i <= maxNotes; i++) {
+        availableNotes.add("H$i");
+      }
     }
 
     return Column(
@@ -100,7 +129,7 @@ class PathwaysSection extends StatelessWidget {
                       key: ValueKey(token.id),
                       padding: const EdgeInsets.only(right: 8.0),
                       child: InputChip(
-                        label: Text(_pretty(token.value), style: const TextStyle(fontWeight: FontWeight.bold)),
+                        label: Text(prettyToken(token.value), style: const TextStyle(fontWeight: FontWeight.bold)),
                         backgroundColor: chipColor,
                         deleteButtonTooltipMessage: 'Remove',
                         deleteIcon: const Icon(Icons.cancel, size: 20, color: Colors.white70),
@@ -108,9 +137,14 @@ class PathwaysSection extends StatelessWidget {
                       ),
                     );
                   },
-                  onReorder: onMotifReordered,
+                  onReorderItem: onMotifReordered,
                 ),
         ),
+        if (motifWarning != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6.0),
+            child: Text(motifWarning!, style: const TextStyle(fontSize: 12, color: Colors.amberAccent)),
+          ),
         const Padding(
           padding: EdgeInsets.only(top: 12.0, bottom: 4.0),
           child: Text("Notes to add (tap)", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
@@ -137,7 +171,7 @@ class PathwaysSection extends StatelessWidget {
                 : (isLower ? Colors.blue.shade700 : Colors.teal.shade700);
 
             return ActionChip(
-              label: Text(_pretty(note)),
+              label: Text(prettyToken(note)),
               backgroundColor: Colors.grey.shade900,
               side: BorderSide(color: borderColor),
               onPressed: () => onMotifAdded(note),
@@ -165,10 +199,8 @@ class PathwaysSection extends StatelessWidget {
             Expanded(flex: 2, child: StudioDropdown(label: 'Pathway', value: selectedPathway, items: availablePathways, onChanged: onPathwayChanged)),
             const SizedBox(width: 8),
             Expanded(
-              flex: 2, 
-              child: selectedPathway == "Custom Motif Builder"
-                  ? StudioDropdown(label: 'Loop Direction', value: selectedDirection, items: availableDirections, onChanged: onDirectionChanged)
-                  : StudioDropdown(label: 'Loop Direction', value: selectedDirection, items: availableDirections, onChanged: onDirectionChanged)
+              flex: 2,
+              child: StudioDropdown(label: 'Loop Direction', value: selectedDirection, items: availableDirections, onChanged: onDirectionChanged),
             ),
           ],
         ),
@@ -185,6 +217,8 @@ class PathwaysSection extends StatelessWidget {
               hintText: "e.g., 1, 2, 3, 2, 3, 4",
               controller: customSequenceController,
               onChanged: onCustomSequenceChanged,
+              numberList: true,
+              warningText: customSequenceWarning,
             ),
           ),
       ],

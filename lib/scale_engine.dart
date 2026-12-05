@@ -1,5 +1,52 @@
 import 'dart:math';
 
+/// How well a notes-per-string run matches what was asked for.
+///
+/// The run is built upward in pitch from the lowest requested string and stops
+/// at fret 24, so a high start fret can leave strings short. A profile with too
+/// few notes for the string spacing can also skip scale notes between strings.
+class NpsFit {
+  /// String number -> notes asked for.
+  final Map<int, int> requested;
+
+  /// String number -> notes actually produced.
+  final Map<int, int> generated;
+
+  /// One entry per place where scale notes are skipped between two strings:
+  /// `[lowerPitchedString, higherPitchedString, skippedScaleNotes]`.
+  final List<List<int>> gaps;
+
+  const NpsFit(this.requested, this.generated, this.gaps);
+
+  int get requestedTotal => requested.values.fold(0, (int a, int b) => a + b);
+  int get generatedTotal => generated.values.fold(0, (int a, int b) => a + b);
+  bool get isShort => generatedTotal < requestedTotal;
+  bool get hasGaps => gaps.isNotEmpty;
+  int get skippedTotal => gaps.fold(0, (int a, List<int> g) => a + g[2]);
+
+  /// Strings that got fewer notes than requested, lowest number first.
+  List<int> get shortStrings => [
+        for (final MapEntry<int, int> e in requested.entries)
+          if ((generated[e.key] ?? 0) < e.value) e.key
+      ]..sort();
+}
+
+/// How the motif builder's tokens land on the strings of the current position.
+/// A token such as L4 asks for the 4th note of a string; when that string has
+/// fewer notes the generator repeats the string's last note.
+class MotifFit {
+  /// Notes the motif produces over all string pairs.
+  final int total;
+
+  /// How many of them repeat a string's last note because the string is short.
+  final int clamped;
+
+  /// The tokens that were clamped somewhere, e.g. ["L4", "H4"].
+  final List<String> clampedTokens;
+
+  const MotifFit(this.total, this.clamped, this.clampedTokens);
+}
+
 class ScaleEngine {
   final Map<String, int> noteMap = {
     'C': 0, 'C#': 1, 'D': 2, 'D#': 3, 'E': 4, 'F': 5,
@@ -68,7 +115,9 @@ class ScaleEngine {
     Map<int, List<int>> boxDict = {};
     int lastMinPitch = -1;
 
-    for (int stringNum in targetStrings..sort((a, b) => b.compareTo(a))) {
+    // Sorted COPY: the old `targetStrings..sort(...)` reordered the caller's list.
+    final List<int> orderedStrings = List<int>.of(targetStrings)..sort((a, b) => b.compareTo(a));
+    for (int stringNum in orderedStrings) {
       int openMidi = openStrings[stringNum]!;
       List<int> stringFrets = [];
       
@@ -86,6 +135,39 @@ class ScaleEngine {
       boxDict[stringNum] = stringFrets;
     }
     return boxDict;
+  }
+
+  /// Compares a generated NPS run with what was requested.
+  /// [requested] maps string number -> notes asked for (only the strings used);
+  /// [boxDict] is the result of [getScaleNotesCustomNPS] / [getScaleNotes3NPS].
+  NpsFit analyzeNpsFit(String key, String scale, Map<int, int> requested, Map<int, List<int>> boxDict) {
+    final int rootPc = noteMap[key] ?? 0;
+    final Set<int> scalePcs = (scaleFormulas[scale] ?? []).map((step) => (rootPc + step) % 12).toSet();
+
+    final Map<int, int> generated = {
+      for (final int s in requested.keys) s: (boxDict[s] ?? const <int>[]).length,
+    };
+
+    // Every note as [pitch, string], lowest pitch first.
+    final List<List<int>> notes = [];
+    for (final int s in requested.keys) {
+      final int? open = openStrings[s];
+      if (open == null) continue;
+      for (final int f in boxDict[s] ?? const <int>[]) {
+        notes.add([open + f, s]);
+      }
+    }
+    notes.sort((a, b) => a[0].compareTo(b[0]));
+
+    final List<List<int>> gaps = [];
+    for (int i = 1; i < notes.length; i++) {
+      int skipped = 0;
+      for (int p = notes[i - 1][0] + 1; p < notes[i][0]; p++) {
+        if (scalePcs.contains(p % 12)) skipped++;
+      }
+      if (skipped > 0) gaps.add([notes[i - 1][1], notes[i][1], skipped]);
+    }
+    return NpsFit(requested, generated, gaps);
   }
 
   Map<int, List<int>> getScaleNotesSingleString(String key, String scale, int startFret, int targetString) {
@@ -134,19 +216,25 @@ class ScaleEngine {
 
   List<List<int>> apply3StepSequence(List<List<int>> baseNotes) {
     List<List<int>> result = [];
-    for (int i = 0; i < baseNotes.length - 2; i++) result.addAll([baseNotes[i], baseNotes[i + 1], baseNotes[i + 2]]);
+    for (int i = 0; i < baseNotes.length - 2; i++) {
+      result.addAll([baseNotes[i], baseNotes[i + 1], baseNotes[i + 2]]);
+    }
     return result;
   }
 
   List<List<int>> apply4StepSequence(List<List<int>> baseNotes) {
     List<List<int>> result = [];
-    for (int i = 0; i < baseNotes.length - 3; i++) result.addAll([baseNotes[i], baseNotes[i + 1], baseNotes[i + 2], baseNotes[i + 3]]);
+    for (int i = 0; i < baseNotes.length - 3; i++) {
+      result.addAll([baseNotes[i], baseNotes[i + 1], baseNotes[i + 2], baseNotes[i + 3]]);
+    }
     return result;
   }
 
   List<List<int>> applyNoteSkipping(List<List<int>> baseNotes) {
     List<List<int>> result = [];
-    for (int i = 0; i < baseNotes.length - 2; i++) result.addAll([baseNotes[i], baseNotes[i + 2]]);
+    for (int i = 0; i < baseNotes.length - 2; i++) {
+      result.addAll([baseNotes[i], baseNotes[i + 2]]);
+    }
     return result;
   }
 
@@ -208,14 +296,59 @@ class ScaleEngine {
     return ascendSeq;
   }
 
+  /// Counts the motif notes that [buildCustomMotif] would clamp to a string's
+  /// last note (same pairs, same tokens, same rules).
+  MotifFit analyzeMotifClamping(Map<int, List<int>> boxDict, String rawMotif, int startStr, int endStr) {
+    if (startStr == endStr) return const MotifFit(0, 0, []);
+    final List<List<int>> pairs = [];
+    if (startStr > endStr) {
+      for (int i = startStr; i > endStr; i--) {
+        pairs.add([i, i - 1]);
+      }
+    } else {
+      for (int i = startStr; i < endStr; i++) {
+        pairs.add([i + 1, i]);
+      }
+    }
+    final List<List<Object>> tokens = []; // [side, index]
+    for (String p in rawMotif.split(',').where((p) => p.trim().isNotEmpty)) {
+      p = p.trim().toUpperCase();
+      if (p.length < 2) continue;
+      final String side = p[0];
+      final int? idx = int.tryParse(p.substring(1));
+      if (idx != null && idx > 0 && (side == 'L' || side == 'H')) tokens.add([side, idx - 1]);
+    }
+    int total = 0;
+    int clamped = 0;
+    final List<String> names = [];
+    for (final List<int> pair in pairs) {
+      for (final List<Object> t in tokens) {
+        final int targetStr = (t[0] == 'L') ? pair[0] : pair[1];
+        final List<int>? frets = boxDict[targetStr];
+        if (frets == null || frets.isEmpty) continue;
+        total++;
+        if ((t[1] as int) >= frets.length) {
+          clamped++;
+          final String name = '${t[0]}${(t[1] as int) + 1}';
+          if (!names.contains(name)) names.add(name);
+        }
+      }
+    }
+    return MotifFit(total, clamped, names);
+  }
+
   List<List<int>> buildCustomMotif(Map<int, List<int>> boxDict, String rawMotif, int startStr, int endStr) {
     if (startStr == endStr) return [];
     
     List<List<int>> pairs = [];
     if (startStr > endStr) { 
-      for (int i = startStr; i > endStr; i--) pairs.add([i, i - 1]);
+      for (int i = startStr; i > endStr; i--) {
+        pairs.add([i, i - 1]);
+      }
     } else { 
-      for (int i = startStr; i < endStr; i++) pairs.add([i + 1, i]);
+      for (int i = startStr; i < endStr; i++) {
+        pairs.add([i + 1, i]);
+      }
     }
 
     List<Map<String, dynamic>> tokens = [];
@@ -250,7 +383,11 @@ class ScaleEngine {
     List<List<int>> result = [];
     for (int i = 0; i < sequence.length; i++) {
       result.add(sequence[i]);
-      if ((i + 1) % interval == 0) for (int b = 0; b < breakLen; b++) result.add([-1, -1]);
+      if ((i + 1) % interval == 0) {
+        for (int b = 0; b < breakLen; b++) {
+          result.add([-1, -1]);
+        }
+      }
     }
     return result;
   }
@@ -284,12 +421,17 @@ class ScaleEngine {
       for (int idx = 0; idx < systemNotes.length; idx++) {
         var note = systemNotes[idx];
         if (idx > 0 && idx % notesPerMeasure == 0) {
-          for (int s = 1; s <= 6; s++) systemGrid[s] = "${systemGrid[s]}|";
+          for (int s = 1; s <= 6; s++) {
+            systemGrid[s] = "${systemGrid[s]}|";
+          }
         }
         int colWidth = (note[0] != -1 && note[1] >= 10) ? 4 : 3;
         for (int s = 1; s <= 6; s++) {
-          if (s == note[0]) systemGrid[s] = "${systemGrid[s]}-${note[1]}-";
-          else systemGrid[s] = systemGrid[s]! + ("-" * colWidth);
+          if (s == note[0]) {
+            systemGrid[s] = "${systemGrid[s]}-${note[1]}-";
+          } else {
+            systemGrid[s] = systemGrid[s]! + ("-" * colWidth);
+          }
         }
       }
       

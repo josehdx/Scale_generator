@@ -15,6 +15,7 @@ import '../widgets/gpx_viewer/gpx_seek_bar.dart';
 import '../widgets/gpx_viewer/gpx_track_menu.dart';
 import '../widgets/interactive_tab_display.dart';
 import '../widgets/playback_control_bar.dart';
+import '../models/param_ranges.dart';
 
 class GpxTabScreen extends StatefulWidget {
   const GpxTabScreen({super.key});
@@ -434,7 +435,7 @@ class _GpxTabScreenState extends State<GpxTabScreen> with AutomaticKeepAliveClie
                 onSpeedChanged: _onSpeedChanged,
                 endRests: _endRests,
                 onEndRestsChanged: (v) {
-                  setState(() => _endRests = v.clamp(0, 64).toInt());
+                  setState(() => _endRests = ParamRanges.endRests.clamp(v));
                 },
               ),
                 ],

@@ -24,7 +24,7 @@ class _F {
   const _F(this.bars, this.playOrderLength, this.totalMs, this.tracks);
 }
 
-const Map<String, _F> expected = {
+const Map<String, _F> _expected = {
   'Fleetwood_Mac_-_Black_Magic_Woman.gp': _F(67, 67, 134000, [
     _T('Lead Guitar', false, 6, 195, 50, 81, 4, 4, 4, 0, 17),
     _T('Rhythm Guitar', false, 6, 1504, 43, 74, 10, 0, 3, 0, 3),
@@ -64,7 +64,7 @@ const Map<String, _F> expected = {
 };
 
 void main() {
-  for (final entry in expected.entries) {
+  for (final entry in _expected.entries) {
     final file = File('test/fixtures/${entry.key}');
     group(entry.key, () {
       if (!file.existsSync()) {

@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tab_generator/models/gp_note.dart';
 import 'package:tab_generator/services/gpx_parser_service.dart';
 import 'package:tab_generator/utils/gp_timeline.dart';
 

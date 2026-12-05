@@ -1,5 +1,3 @@
-import 'dart:math';
-
 /// Data class representing a simplified MIDI note event for comparison.
 class MidiTestEvent {
   final double timeMs;

@@ -1,0 +1,30 @@
+[
+  {
+    "id": "1794997733024",
+    "name": "E Harmonic Minor Lick bug",
+    "key": "E",
+    "scale": "Harmonic Minor",
+    "tuning": "Standard E",
+    "system": "Custom Notes-Per-String",
+    "fragment": "6-1",
+    "customNps": "3,3,4,3,4,3",
+    "startFret": 12,
+    "pathway": "Straight Linear",
+    "direction": "One-Way (Ascend)",
+    "motifString": "L2,L1,L2,H1,H2,H1,L2,L1,L2,L1",
+    "rhythm": "Straight 16ths",
+    "customRhythmString": "16,16,8",
+    "customAccentString": "1,0,0,0,0,0,0",
+    "manualTabString": "6:5, 6:8, 5:5, 5:7",
+    "timeSignature": "7/4",
+    "tempo": 155,
+    "measuresPerLine": 1,
+    "breakInterval": 0,
+    "breakLength": 0,
+    "endRests": 6,
+    "tabOutput": "Tempo: 155 BPM (10.3 Notes/Sec)\nTime Signature: 7/4\nRhythm: Straight 16ths\n\ne|---------------------------------------------------------------------17--19--20-------------------|\nB|---------------------------------------------------------17--19--20-------------------------------|\nG|-----------------------------------------14--16--17--20-------------------------------------------|\nD|-----------------------------14--16--17-----------------------------------------------------------|\nA|-------------12--14--15--18-----------------------------------------------------------------------|\nE|-12--14--15---------------------------------------------------------------------------------------|\n",
+    "instrumentIndex": 27,
+    "patternMultiplier": 1,
+    "createdAt": "2026-11-18T11:28:53.024850"
+  }
+]

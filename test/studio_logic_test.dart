@@ -105,7 +105,7 @@ void main() {
         keys: engine.noteMap.keys.toSet(),
         scales: engine.scaleFormulas.keys.toSet(),
         tunings: engine.tunings.keys.toSet(),
-        systems: {'Box Position / CAGED', 'Manual Entry'},
+        systems: {'Fret Window (4 frets)', 'Manual Entry'},
         pathways: {'Straight Linear', 'Custom Motif Builder'},
         directions: {'Ascend -> Descend'},
         timeSignatures: {'Auto', '4/4'},
@@ -115,7 +115,7 @@ void main() {
       expect(healed.key, 'C');
       expect(engine.scaleFormulas.keys, contains(healed.scale));
       expect(engine.tunings.keys, contains(healed.tuning));
-      expect(healed.system, 'Box Position / CAGED');
+      expect(healed.system, 'Fret Window (4 frets)');
       expect(healed.pathway, 'Straight Linear');
       expect(healed.timeSignature, 'Auto');
       expect(healed.tempo, 40);

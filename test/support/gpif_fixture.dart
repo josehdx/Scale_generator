@@ -76,6 +76,7 @@ String buildGpif({
       '<Rhythms>'
       '<Rhythm id="q"><NoteValue>Quarter</NoteValue></Rhythm>'
       '<Rhythm id="e"><NoteValue>Eighth</NoteValue></Rhythm>'
+      '<Rhythm id="s"><NoteValue>16th</NoteValue></Rhythm>'
       '<Rhythm id="h"><NoteValue>Half</NoteValue></Rhythm>'
       '<Rhythm id="w"><NoteValue>Whole</NoteValue></Rhythm>'
       '</Rhythms></GPIF>';

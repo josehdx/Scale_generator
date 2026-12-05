@@ -1,0 +1,55 @@
+{
+  "bars": 203,
+  "playOrderLength": 203,
+  "totalMs": 324800,
+  "tracks": [
+    {
+      "name": "Gtr 1",
+      "strings": 6,
+      "beats": 1850,
+      "notes": 1918,
+      "minPitch": 40,
+      "maxPitch": 86
+    },
+    {
+      "name": "Gtr 2",
+      "strings": 6,
+      "beats": 1836,
+      "notes": 1904,
+      "minPitch": 40,
+      "maxPitch": 60
+    },
+    {
+      "name": "Bajo",
+      "strings": 4,
+      "beats": 1831,
+      "notes": 2024,
+      "minPitch": 28,
+      "maxPitch": 48
+    },
+    {
+      "name": "Teclado",
+      "strings": 6,
+      "beats": 294,
+      "notes": 592,
+      "minPitch": 52,
+      "maxPitch": 84
+    },
+    {
+      "name": "Voz",
+      "strings": 6,
+      "beats": 531,
+      "notes": 408,
+      "minPitch": 59,
+      "maxPitch": 76
+    },
+    {
+      "name": "Bateria",
+      "strings": 6,
+      "beats": 1801,
+      "notes": 2349,
+      "minPitch": 36,
+      "maxPitch": 57
+    }
+  ]
+}

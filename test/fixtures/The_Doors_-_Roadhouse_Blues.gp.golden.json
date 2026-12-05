@@ -1,0 +1,15 @@
+{
+  "bars": 121,
+  "playOrderLength": 121,
+  "totalMs": 244034,
+  "tracks": [
+    {
+      "name": "Electric Guitar",
+      "strings": 6,
+      "beats": 1037,
+      "notes": 1257,
+      "minPitch": 40,
+      "maxPitch": 79
+    }
+  ]
+}
