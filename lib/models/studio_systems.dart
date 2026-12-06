@@ -25,7 +25,7 @@ class StudioSystems {
       case customNps:
         return 'Notes per string follow the profile; the run rises in pitch from the 6th string up.';
       case singleString:
-        return 'Scale notes along one string, up to 16 frets from Start Fret.';
+        return 'Scale notes along one string, from Start Fret to the end of the neck (fret 24).';
       default:
         return '';
     }
