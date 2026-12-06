@@ -15,12 +15,19 @@ class SavedPresetsScreen extends StatefulWidget {
   final Function(List<String>) onDeletePresets;
   final Function(String, String) onRenamePreset;
   final Function(List<LickPreset>) onExportPresets;
+
+  /// Exports a single preset's generated tab as a Guitar Pro (.gp) file.
+  final Function(LickPreset)? onExportGp;
   final Function(int, int) onReorderPresets;
   final VoidCallback onImport;
   final void Function(String, int)? onUpdateTempo;
   final PresetStorageService? storageService;
   final String initialSortBy;
   final bool initialSortAscending;
+
+  /// Called whenever the sort choice (dropdown or ascending/descending) changes,
+  /// so the caller can persist it and it is restored next time the app opens.
+  final void Function(String sortBy, bool ascending)? onSortChanged;
 
   const SavedPresetsScreen({
     super.key,
@@ -35,12 +42,14 @@ class SavedPresetsScreen extends StatefulWidget {
     required this.onDeletePresets,
     required this.onRenamePreset,
     required this.onExportPresets,
+    this.onExportGp,
     required this.onReorderPresets,
     required this.onImport,
     this.onUpdateTempo,
     this.storageService,
     this.initialSortBy = 'Creation Date',
     this.initialSortAscending = true,
+    this.onSortChanged,
   });
 
   @override
@@ -54,6 +63,17 @@ class _SavedPresetsScreenState extends State<SavedPresetsScreen> with AutomaticK
   late PresetStorageService _storageService;
   late String _sortBy;
   late bool _isAscending;
+  String _searchQuery = '';
+  final TextEditingController _searchController = TextEditingController();
+
+  /// True once a parent-driven change to initialSortBy/initialSortAscending has
+  /// been applied. Needed because this State is created once, before the sort
+  /// preference finishes loading from disk (PageView builds this screen eagerly
+  /// and AutomaticKeepAliveClientMixin never recreates it), so initState() runs
+  /// with the default values and the real preference arrives later as a prop
+  /// change. Applied only once, so a sort choice the user makes afterwards is
+  /// never overwritten by an unrelated parent rebuild.
+  bool _appliedInitialSortPrefs = false;
 
   List<LickPreset> get _sortedPresets {
     return PresetStorageService.sortPresets(
@@ -61,6 +81,15 @@ class _SavedPresetsScreenState extends State<SavedPresetsScreen> with AutomaticK
       sortBy: _sortBy,
       ascending: _isAscending,
     );
+  }
+
+  /// The sorted list narrowed to presets whose name contains the search text
+  /// (case-insensitive). This is what the list itself renders; "Export All"
+  /// still means every preset, search or not, since it is a backup action.
+  List<LickPreset> get _filteredPresets {
+    final String q = _searchQuery.trim().toLowerCase();
+    if (q.isEmpty) return _sortedPresets;
+    return _sortedPresets.where((p) => p.name.toLowerCase().contains(q)).toList();
   }
 
   @override
@@ -80,6 +109,13 @@ class _SavedPresetsScreenState extends State<SavedPresetsScreen> with AutomaticK
     super.didUpdateWidget(oldWidget);
     if (widget.storageService != null) {
       _storageService = widget.storageService!;
+    }
+
+    if (!_appliedInitialSortPrefs &&
+        (oldWidget.initialSortBy != widget.initialSortBy || oldWidget.initialSortAscending != widget.initialSortAscending)) {
+      _appliedInitialSortPrefs = true;
+      _sortBy = widget.initialSortBy;
+      _isAscending = widget.initialSortAscending;
     }
     
     if (widget.savedPresets != oldWidget.savedPresets) {
@@ -258,11 +294,11 @@ class _SavedPresetsScreenState extends State<SavedPresetsScreen> with AutomaticK
               ? Row(
                   children: [
                     Checkbox(
-                      value: _selectedIds.length == _sortedPresets.length && _sortedPresets.isNotEmpty,
+                      value: _selectedIds.length == _filteredPresets.length && _filteredPresets.isNotEmpty,
                       onChanged: (val) {
                         setState(() {
                           if (val == true) {
-                            _selectedIds.addAll(_sortedPresets.map((e) => e.id));
+                            _selectedIds.addAll(_filteredPresets.map((e) => e.id));
                           } else {
                             _selectedIds.clear();
                           }
@@ -313,6 +349,33 @@ class _SavedPresetsScreenState extends State<SavedPresetsScreen> with AutomaticK
                   ],
                 ),
         ),
+        if (!hasSelection && (widget.savedPresets.isNotEmpty || _searchQuery.isNotEmpty))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+            child: TextField(
+              key: const Key('saved_presets_search_field'),
+              controller: _searchController,
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: 'Search by name...',
+                prefixIcon: const Icon(Icons.search, size: 20),
+                suffixIcon: _searchQuery.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.clear, size: 18),
+                        tooltip: 'Clear search',
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _searchQuery = '');
+                        },
+                      ),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+              ),
+              onChanged: (value) => setState(() => _searchQuery = value),
+            ),
+          ),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
           color: Colors.black12,
@@ -344,6 +407,7 @@ class _SavedPresetsScreenState extends State<SavedPresetsScreen> with AutomaticK
                     setState(() {
                       _sortBy = val;
                     });
+                    widget.onSortChanged?.call(_sortBy, _isAscending);
                   }
                 },
               ),
@@ -358,6 +422,7 @@ class _SavedPresetsScreenState extends State<SavedPresetsScreen> with AutomaticK
                   setState(() {
                     _isAscending = !_isAscending;
                   });
+                  widget.onSortChanged?.call(_sortBy, _isAscending);
                 },
               ),
             ],
@@ -414,11 +479,21 @@ class _SavedPresetsScreenState extends State<SavedPresetsScreen> with AutomaticK
                     style: TextStyle(color: Colors.grey),
                   ),
                 )
-              : ReorderableListView.builder(
-                  itemCount: _sortedPresets.length,
+              : _filteredPresets.isEmpty
+                  ? Center(
+                      child: Text(
+                        'No presets match "$_searchQuery".',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.grey),
+                      ),
+                    )
+                  : ReorderableListView.builder(
+                  itemCount: _filteredPresets.length,
                   // onReorderItem already passes the index adjusted for the removed item.
                   onReorderItem: (oldIndex, newIndex) {
-                    final sorted = _sortedPresets;
+                    // Reordering while a search filter is active is disabled in the UI
+                    // (the drag handle is hidden below), so this always sees the full list.
+                    final sorted = _filteredPresets;
                     final moved = sorted[oldIndex];
                     final origOld = widget.savedPresets.indexWhere((p) => p.id == moved.id);
                     int origNew;
@@ -433,7 +508,7 @@ class _SavedPresetsScreenState extends State<SavedPresetsScreen> with AutomaticK
                   },
                   buildDefaultDragHandles: false,
                   itemBuilder: (context, index) {
-                    final preset = _sortedPresets[index];
+                    final preset = _filteredPresets[index];
                     _itemKeys.putIfAbsent(preset.id, () => GlobalKey());
                     
                     bool isSelected = _selectedIds.contains(preset.id);
@@ -538,6 +613,7 @@ class _SavedPresetsScreenState extends State<SavedPresetsScreen> with AutomaticK
                                   onSelected: (value) {
                                     if (value == 'load') widget.onLoadPreset(preset);
                                     if (value == 'rename') _showRenameDialog(context, preset);
+                                    if (value == 'export_gp') widget.onExportGp?.call(preset);
                                     if (value == 'delete') _confirmDelete([preset.id]);
                                   },
                                   itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
@@ -557,6 +633,15 @@ class _SavedPresetsScreenState extends State<SavedPresetsScreen> with AutomaticK
                                         contentPadding: EdgeInsets.zero,
                                       ),
                                     ),
+                                    if (widget.onExportGp != null)
+                                      const PopupMenuItem<String>(
+                                        value: 'export_gp',
+                                        child: ListTile(
+                                          leading: Icon(Icons.save_alt, color: Colors.lightBlueAccent),
+                                          title: Text('Save as .gp'),
+                                          contentPadding: EdgeInsets.zero,
+                                        ),
+                                      ),
                                     const PopupMenuDivider(),
                                     const PopupMenuItem<String>(
                                       value: 'delete',
@@ -569,16 +654,27 @@ class _SavedPresetsScreenState extends State<SavedPresetsScreen> with AutomaticK
                                   ],
                                 ),
                               const SizedBox(width: 8),
-                              ReorderableDragStartListener(
-                                index: index,
-                                child: const Tooltip(
-                                  message: 'Drag to reorder',
-                                  child: Padding(
-                                    padding: EdgeInsets.all(8),
-                                    child: Icon(Icons.drag_handle, color: Colors.white54, size: 28),
-                                  ),
-                                ),
-                              ),
+                              // Dragging to reorder a filtered (searched) subset is ambiguous -
+                              // which full-list position did a filtered neighbour really mean? -
+                              // so the handle is inert (greyed out, no listener) while searching.
+                              _searchQuery.isEmpty
+                                  ? ReorderableDragStartListener(
+                                      index: index,
+                                      child: const Tooltip(
+                                        message: 'Drag to reorder',
+                                        child: Padding(
+                                          padding: EdgeInsets.all(8),
+                                          child: Icon(Icons.drag_handle, color: Colors.white54, size: 28),
+                                        ),
+                                      ),
+                                    )
+                                  : const Tooltip(
+                                      message: 'Clear the search to reorder',
+                                      child: Padding(
+                                        padding: EdgeInsets.all(8),
+                                        child: Icon(Icons.drag_handle, color: Colors.white24, size: 28),
+                                      ),
+                                    ),
                             ],
                           ),
                           onTap: () {
@@ -599,6 +695,12 @@ class _SavedPresetsScreenState extends State<SavedPresetsScreen> with AutomaticK
         ),
       ],
     );
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 }
 

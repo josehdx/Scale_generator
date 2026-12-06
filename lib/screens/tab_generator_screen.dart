@@ -16,6 +16,7 @@ import '../services/playback_scheduler.dart';
 import '../services/preset_storage_service.dart';
 import '../utils/direction_rules.dart';
 import '../utils/field_validators.dart';
+import '../services/gp_writer_service.dart';
 import '../utils/gp_timeline.dart';
 import '../utils/lick_length.dart';
 import '../utils/time_signature.dart';
@@ -156,6 +157,11 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
   List<GpBeat> _currentBeats = const [];
   List<LickPreset> _savedPresets = [];
 
+  /// The Saved Presets screen's last "Sort by" choice, restored from disk on
+  /// startup (defaults match SavedPresetsScreen's own defaults until loaded).
+  String _savedPresetsSortBy = 'Creation Date';
+  bool _savedPresetsSortAscending = true;
+
   final List<String> _systems = [StudioSystems.fretWindow, StudioSystems.threeNps, StudioSystems.customNps, StudioSystems.singleString, StudioSystems.manual];
   final List<String> _pathways = ["Straight Linear", "3-Step Triplet", "4-Step 16th", "Note Skipping", "Custom Motif Builder", "Custom Sequence (Indices)"];
   final List<String> _directions = ["Ascend -> Descend", "Descend -> Ascend", "One-Way (Ascend)", "One-Way (Descend)"];
@@ -221,6 +227,7 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
     _scheduler.onFinished = _onStudioFinished;
     _initMidi();
     _loadPresetsFromDisk();
+    _loadSortPrefsFromDisk();
 
     "L2,L1,L2,H1,H2,H1,L2,L1,L2,L1".split(',').forEach((t) {
       _motifTokens.add(MotifToken(UniqueKey().toString(), t));
@@ -335,6 +342,17 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
     }
   }
 
+  /// Restores the "Sort by" choice from the Saved Presets screen so it is the
+  /// same one that was selected the last time the app was closed.
+  Future<void> _loadSortPrefsFromDisk() async {
+    final (String sortBy, bool ascending) = await _storage.loadSortPrefs();
+    if (!mounted) return;
+    setState(() {
+      _savedPresetsSortBy = sortBy;
+      _savedPresetsSortAscending = ascending;
+    });
+  }
+
   Future<void> _loadSessionFromDisk() async {
     final preset = await _storage.loadSession();
     if (preset != null && mounted) {
@@ -388,6 +406,26 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
       instrumentIndexes: _guitarSounds.values.toSet(),
     );
     return PresetSanitizer.validateAndSanitize(fields).$1;
+  }
+
+  /// Builds a .gp file from [preset]'s own generated sequence (not the
+  /// currently-edited one in the studio) and shares it. A separate ScaleEngine
+  /// is used so this never disturbs the tuning the studio has set up for the
+  /// lick the user is actively working on.
+  Future<void> _exportPresetAsGp(LickPreset preset) async {
+    try {
+      final LickPreset sanitized = _sanitize(preset);
+      final TabSequenceBuilder exportBuilder = TabSequenceBuilder(engine: ScaleEngine());
+      final List<List<int>> sequence = exportBuilder.buildSequenceForPreset(sanitized);
+      final List<int> bytes = GpWriterService.build(sanitized, sequence, exportBuilder);
+      await _storage.exportPresetAsGp(
+        GpWriterService.fileNameFor(sanitized),
+        bytes,
+        sharePositionOrigin: _shareOrigin(),
+      );
+    } catch (e) {
+      _showMessage('Could not save "${preset.name}" as a .gp file: $e', error: true);
+    }
   }
 
   Future<void> _saveCurrentLick() async {
@@ -1157,6 +1195,12 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
           ),
           SavedPresetsScreen(
             savedPresets: _savedPresets, activePreviewId: _previewPresetId,
+            initialSortBy: _savedPresetsSortBy, initialSortAscending: _savedPresetsSortAscending,
+            onSortChanged: (sortBy, ascending) {
+              _savedPresetsSortBy = sortBy;
+              _savedPresetsSortAscending = ascending;
+              _storage.saveSortPrefs(sortBy, ascending);
+            },
             isPreviewPlaying: _isPreviewPlaying, isPreviewLooping: _isPreviewLooping,
             onPlayPreview: (p) {
               final LickPreset healed = _sanitize(p);
@@ -1187,6 +1231,7 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
               }
             },
             onExportPresets: (list) => _storage.exportPresets(list, sharePositionOrigin: _shareOrigin()),
+            onExportGp: _exportPresetAsGp,
             onReorderPresets: (o, n) async { setState(() { if(n>o)n--; _savedPresets.insert(n, _savedPresets.removeAt(o)); }); await _storage.savePresets(_savedPresets); },
             onImport: _importPresets
           ),

@@ -18,6 +18,8 @@ class PresetStorageService {
   static const String _storageKey = 'auto_saved_lick_presets';
   static const String _backupKey = 'auto_saved_lick_presets_corrupt_backup';
   static const String _sessionKey = 'last_session_state';
+  static const String _sortByKey = 'saved_presets_sort_by';
+  static const String _sortAscKey = 'saved_presets_sort_ascending';
 
   /// Number of stored presets that could not be read in the last [loadPresets].
   int lastSkippedCount = 0;
@@ -137,6 +139,34 @@ class PresetStorageService {
     }
   }
 
+  /// Loads the last "Sort by" choice the user made on the Saved Presets
+  /// screen, so it survives closing and reopening the app. Defaults to
+  /// ('Creation Date', true) when nothing has been saved yet or the stored
+  /// value is not one of the two sort keys sortPresets understands.
+  Future<(String, bool)> loadSortPrefs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final String sortBy = prefs.getString(_sortByKey) ?? 'Creation Date';
+      final bool ascending = prefs.getBool(_sortAscKey) ?? true;
+      return ((sortBy == 'Name' || sortBy == 'Creation Date') ? sortBy : 'Creation Date', ascending);
+    } catch (e) {
+      debugPrint('PresetStorageService.loadSortPrefs: $e');
+      return ('Creation Date', true);
+    }
+  }
+
+  /// Persists the "Sort by" choice. Called whenever the user changes the
+  /// dropdown or the ascending/descending toggle.
+  Future<void> saveSortPrefs(String sortBy, bool ascending) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_sortByKey, sortBy);
+      await prefs.setBool(_sortAscKey, ascending);
+    } catch (e) {
+      debugPrint('PresetStorageService.saveSortPrefs: $e');
+    }
+  }
+
   // ── Sorting ───────────────────────────────────────────────────────────────
 
   /// Sorts a list of [presets] by [sortBy] ('Creation Date' or 'Name').
@@ -205,6 +235,25 @@ class PresetStorageService {
     await Share.shareXFiles(
       [XFile(file.path)],
       text: 'Tab Generator Studio Presets',
+      sharePositionOrigin: sharePositionOrigin,
+    );
+  }
+
+  /// Shares the already-built bytes of a single `.gp` (Guitar Pro) file for one
+  /// preset via the platform Share sheet. The caller builds [gpBytes] (see
+  /// GpWriterService) so this service stays unaware of the tab-generation code.
+  /// Throws on error - callers should display a SnackBar on catch.
+  Future<void> exportPresetAsGp(
+    String fileName,
+    List<int> gpBytes, {
+    Rect? sharePositionOrigin,
+  }) async {
+    final directory = await getTemporaryDirectory();
+    final file = File('${directory.path}/$fileName');
+    await file.writeAsBytes(gpBytes, flush: true);
+    await Share.shareXFiles(
+      [XFile(file.path)],
+      text: 'Tab Generator Studio - $fileName',
       sharePositionOrigin: sharePositionOrigin,
     );
   }
