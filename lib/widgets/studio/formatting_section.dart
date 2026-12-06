@@ -183,16 +183,20 @@ class FormattingSection extends StatelessWidget {
             warningText: customAccentWarning,
           ),
         ),
+        // Guitar Sound gets its own full-width row: instrument names can be long,
+        // and it used to crowd out the three number fields below.
+        StudioDropdown(label: 'Guitar Sound', value: selectedInstrumentKey, items: availableInstruments, onChanged: onInstrumentChanged),
+        const SizedBox(height: 8),
+        // The three fields below used to share one row with Guitar Sound at
+        // flex 4:5:2 (of 11) -- Loop gap got only ~18% of the row's width, too
+        // narrow to show a 2-digit value like "64" in full. They now split an
+        // uncrowded row into three equal thirds (flex 2 for the two fields
+        // inside the amber box = 1 each, flex 1 for Loop gap).
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Expanded(
-              flex: 4,
-              child: StudioDropdown(label: 'Guitar Sound', value: selectedInstrumentKey, items: availableInstruments, onChanged: onInstrumentChanged),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              flex: 5,
+              flex: 2,
               child: Container(
                 padding: const EdgeInsets.only(top: 4, bottom: 4, left: 6, right: 6),
                 decoration: BoxDecoration(
@@ -210,7 +214,7 @@ class FormattingSection extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Expanded(flex: 2, child: StudioNumberField(label: 'Loop gap', value: endRests, min: ParamRanges.endRests.min, max: ParamRanges.endRests.max, onChanged: onEndRestsChanged)),
+            Expanded(flex: 1, child: StudioNumberField(label: 'Loop gap', value: endRests, min: ParamRanges.endRests.min, max: ParamRanges.endRests.max, onChanged: onEndRestsChanged)),
           ],
         ),
         const _Caption('Inter. Break: pause after every N notes, lasting Inter. Length silent notes (0 in either = no pause). Loop gap: silent notes added at the end, so loops breathe before they repeat.'),

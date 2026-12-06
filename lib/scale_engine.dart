@@ -174,11 +174,14 @@ class ScaleEngine {
     int rootPc = noteMap[key] ?? 0;
     List<int> scalePcs = (scaleFormulas[scale] ?? []).map((step) => (rootPc + step) % 12).toList();
     int openMidi = openStrings[targetString]!;
-    
+
     List<int> stringFrets = [];
-    int upperFretLimit = min(startFret + 15, 24);
-    
-    for (int fret = startFret; fret <= upperFretLimit; fret++) {
+    // The whole rest of the neck, same end as every other system (Box, 3NPS,
+    // Custom NPS all search up to fret 24). The old code stopped 15 frets after
+    // startFret, so starting at fret 0 showed only one octave-and-change instead
+    // of the full scale: on C Minor Pentatonic from fret 0 it stopped at fret 15
+    // and silently dropped the notes at frets 18, 20 and 23.
+    for (int fret = startFret; fret <= 24; fret++) {
       if (scalePcs.contains((openMidi + fret) % 12)) stringFrets.add(fret);
     }
     return {targetString: stringFrets};
