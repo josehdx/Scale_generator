@@ -1,0 +1,1330 @@
+# Scale_generator — Project Snapshot (stack=Flutter / Dart, mode=sliced)
+
+## Project Overview & Stack Summary
+
+- **Repository:** `Scale_generator`
+- **Detected Stack:** `Flutter / Dart` (`flutter`)
+- **Tracked/Text Files Scanned:** `311` files (64315.6 KB excluding build/cache/binary/secrets)
+- **Top File Types:** `.dart` (75), `(no ext)` (25), `.swift` (25), `.xcconfig` (18), `.json` (18), `.xml` (15), `.plist` (14), `.h` (10)
+
+## Git Status, Recent Commits & Redacted Env
+```
+
+-- git log -n 8 --oneline --
+6019647 sync
+b972ae3 last fix
+c737d1f tab_sting_fix
+d3003a2 graddle update
+726ae2b updates
+604c388 UI_improvements
+19c5995 post_audit
+50745fd fix gp scrolling
+```
+
+## Project File Tree (Filtered)
+```
+  .flutter-plugins-dependencies                                    7647 bytes
+  .gitignore                                                        703 bytes
+  .metadata                                                        1706 bytes
+  README.md                                                         635 bytes
+  analysis_options.yaml                                            1546 bytes
+  benchmark.gp                                                    17615 bytes
+  benchmark.mid                                                   11831 bytes
+  convert_midi.py                                                  2452 bytes
+  devtools_options.yaml                                             184 bytes
+  evaluate.py                                                      6011 bytes
+  instructions.md                                                   872 bytes
+  pubspec.yaml                                                      661 bytes
+  run_eval.sh                                                       184 bytes
+  android/.gitignore                                                253 bytes
+  android/build.gradle.kts                                         1093 bytes
+  android/gradle.properties                                         300 bytes
+  android/local.properties                                           91 bytes
+  android/settings.gradle.kts                                       770 bytes
+  android/app/build.gradle.kts                                     1730 bytes
+  android/app/src/debug/AndroidManifest.xml                         378 bytes
+  android/app/src/main/AndroidManifest.xml                         2201 bytes
+  android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java     2375 bytes
+  android/app/src/main/kotlin/com/example/tab_generator/MainActivity.kt      127 bytes
+  android/app/src/main/res/drawable/launch_background.xml           434 bytes
+  android/app/src/main/res/drawable-v21/launch_background.xml       438 bytes
+  android/app/src/main/res/values/styles.xml                        996 bytes
+  android/app/src/main/res/values-night/styles.xml                  995 bytes
+  android/app/src/profile/AndroidManifest.xml                       378 bytes
+  android/gradle/wrapper/gradle-wrapper.properties                  202 bytes
+  assets/guitar.sf2                                            32319396 bytes
+  bin/audit_midi.dart                                             11760 bytes
+  bin/run_verification.dart                                        4056 bytes
+  ios/.gitignore                                                    569 bytes
+  ios/Podfile                                                      1391 bytes
+  ios/Flutter/AppFrameworkInfo.plist                                720 bytes
+  ios/Flutter/Debug.xcconfig                                        107 bytes
+  ios/Flutter/Generated.xcconfig                                    671 bytes
+  ios/Flutter/Release.xcconfig                                      109 bytes
+  ios/Flutter/flutter_export_environment.sh                         710 bytes
+  ios/Flutter/ephemeral/.swift_pm.lock                                0 bytes
+  ios/Flutter/ephemeral/flutter_lldb_helper.py                     1276 bytes
+  ios/Flutter/ephemeral/flutter_lldbinit                            108 bytes
+  ios/Flutter/ephemeral/flutter_native_integration.env              521 bytes
+  ios/Flutter/ephemeral/Packages/.packages/FlutterFramework/Package.swift      464 bytes
+  ios/Flutter/ephemeral/Packages/.packages/FlutterFramework/Sources/FlutterFramework/FlutterFramework.swift       38 bytes
+  ios/Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage/Package.swift     1475 bytes
+  ios/Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage/Sources/FlutterGeneratedPluginSwiftPackage/FlutterGeneratedPluginSwiftPackage.swift       38 bytes
+  ios/Runner/AppDelegate.swift                                      539 bytes
+  ios/Runner/GeneratedPluginRegistrant.h                            378 bytes
+  ios/Runner/GeneratedPluginRegistrant.m                           1231 bytes
+  ios/Runner/Info.plist                                            2224 bytes
+  ios/Runner/Runner-Bridging-Header.h                                38 bytes
+  ios/Runner/SceneDelegate.swift                                     76 bytes
+  ios/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json      2519 bytes
+  ios/Runner/Assets.xcassets/LaunchImage.imageset/Contents.json      391 bytes
+  ios/Runner/Assets.xcassets/LaunchImage.imageset/README.md         336 bytes
+  ios/Runner/Base.lproj/LaunchScreen.storyboard                    2377 bytes
+  ios/Runner/Base.lproj/Main.storyboard                            1605 bytes
+  ios/Runner.xcodeproj/project.pbxproj                            25866 bytes
+  ios/Runner.xcodeproj/project.xcworkspace/contents.xcworkspacedata      135 bytes
+  ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist      238 bytes
+  ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/WorkspaceSettings.xcsettings      226 bytes
+  ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved     1685 bytes
+  ios/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme      4717 bytes
+  ios/Runner.xcworkspace/contents.xcworkspacedata                   152 bytes
+  ios/Runner.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist      238 bytes
+  ios/Runner.xcworkspace/xcshareddata/WorkspaceSettings.xcsettings      226 bytes
+  ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved     1685 bytes
+  ios/RunnerTests/RunnerTests.swift                                 285 bytes
+  lib/main.dart                                                     712 bytes
+  lib/scale_engine.dart                                           16536 bytes
+  lib/models/gp_beat.dart                                          1298 bytes
+  lib/models/gp_note.dart                                          4905 bytes
+  lib/models/gp_score.dart                                         1390 bytes
+  lib/models/gp_track.dart                                         2593 bytes
+  lib/models/lick_preset.dart                                      6194 bytes
+  lib/models/master_bar_event.dart                                 2781 bytes
+  lib/models/motif_token.dart                                        99 bytes
+  lib/models/param_ranges.dart                                     1279 bytes
+  lib/models/preset_migrations.dart                                1932 bytes
+  lib/models/preset_sanitizer.dart                                 6919 bytes
+  lib/models/studio_systems.dart                                   1522 bytes
+  lib/screens/gpx_tab_screen.dart                                 20071 bytes
+  lib/screens/saved_presets_screen.dart                           35192 bytes
+  lib/screens/tab_generator_screen.dart                           56791 bytes
+  lib/services/gp_writer_service.dart                              8993 bytes
+  lib/services/gpx_parser_service.dart                            33514 bytes
+  lib/services/midi_service.dart                                   3881 bytes
+  lib/services/playback_scheduler.dart                            11000 bytes
+  lib/services/preset_storage_service.dart                        11488 bytes
+  lib/services/recent_files_service.dart                           2754 bytes
+  lib/utils/direction_rules.dart                                   2230 bytes
+  lib/utils/field_validators.dart                                  2583 bytes
+  lib/utils/gp_timeline.dart                                      16307 bytes
+  lib/utils/lick_length.dart                                       2303 bytes
+  lib/utils/midi_comparator.dart                                   3817 bytes
+  lib/utils/nps_profile.dart                                       2666 bytes
+  lib/utils/pitch_curve.dart                                       4157 bytes
+  lib/utils/play_order.dart                                        3252 bytes
+  lib/utils/tab_sequence_builder.dart                             19454 bytes
+  lib/utils/time_signature.dart                                    1094 bytes
+  lib/widgets/interactive_fretboard.dart                           7789 bytes
+  lib/widgets/interactive_tab_display.dart                        27123 bytes
+  lib/widgets/playback_control_bar.dart                           23599 bytes
+  lib/widgets/gpx_viewer/gpx_recent_files_view.dart                2469 bytes
+  lib/widgets/gpx_viewer/gpx_seek_bar.dart                         3765 bytes
+  lib/widgets/gpx_viewer/gpx_track_menu.dart                       7603 bytes
+  lib/widgets/studio/formatting_section.dart                       9340 bytes
+  lib/widgets/studio/nps_editor.dart                               4232 bytes
+  lib/widgets/studio/pathways_section.dart                         8892 bytes
+  lib/widgets/studio/studio_components.dart                       16039 bytes
+  lib/widgets/studio/studio_dialogs.dart                           3580 bytes
+  lib/widgets/studio/tab_output_section.dart                       4656 bytes
+  lib/widgets/studio/theory_section.dart                          10952 bytes
+  linux/.gitignore                                                   18 bytes
+  linux/CMakeLists.txt                                             4765 bytes
+  linux/flutter/CMakeLists.txt                                     2815 bytes
+  linux/flutter/generated_plugin_registrant.cc                      434 bytes
+  linux/flutter/generated_plugin_registrant.h                       303 bytes
+  linux/flutter/generated_plugins.cmake                             766 bytes
+  linux/runner/CMakeLists.txt                                       974 bytes
+  linux/runner/main.cc                                              180 bytes
+  linux/runner/my_application.cc                                   5465 bytes
+  linux/runner/my_application.h                                     451 bytes
+  macos/.gitignore                                                   89 bytes
+  macos/Podfile                                                    1365 bytes
+  macos/Flutter/Flutter-Debug.xcconfig                              125 bytes
+  macos/Flutter/Flutter-Release.xcconfig                            127 bytes
+  macos/Flutter/GeneratedPluginRegistrant.swift                     615 bytes
+  macos/Flutter/ephemeral/.swift_pm.lock                              0 bytes
+  macos/Flutter/ephemeral/Flutter-Generated.xcconfig                566 bytes
+  macos/Flutter/ephemeral/flutter_export_environment.sh             674 bytes
+  macos/Flutter/ephemeral/flutter_native_integration.env            494 bytes
+  macos/Flutter/ephemeral/Packages/.packages/FlutterFramework/Package.swift      464 bytes
+  macos/Flutter/ephemeral/Packages/.packages/FlutterFramework/Sources/FlutterFramework/FlutterFramework.swift       38 bytes
+  macos/Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage/Package.swift     1477 bytes
+  macos/Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage/Sources/FlutterGeneratedPluginSwiftPackage/FlutterGeneratedPluginSwiftPackage.swift       38 bytes
+  macos/Runner/AppDelegate.swift                                    311 bytes
+  macos/Runner/DebugProfile.entitlements                            418 bytes
+  macos/Runner/Info.plist                                          1060 bytes
+  macos/Runner/MainFlutterWindow.swift                              388 bytes
+  macos/Runner/Release.entitlements                                 310 bytes
+  macos/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json     1291 bytes
+  macos/Runner/Base.lproj/MainMenu.xib                            23729 bytes
+  macos/Runner/Configs/AppInfo.xcconfig                             612 bytes
+  macos/Runner/Configs/Debug.xcconfig                                77 bytes
+  macos/Runner/Configs/Release.xcconfig                              79 bytes
+  macos/Runner/Configs/Warnings.xcconfig                            580 bytes
+  macos/Runner.xcodeproj/project.pbxproj                          33628 bytes
+  macos/Runner.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist      238 bytes
+  macos/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme     4595 bytes
+  macos/Runner.xcworkspace/contents.xcworkspacedata                 224 bytes
+  macos/Runner.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist      238 bytes
+  macos/RunnerTests/RunnerTests.swift                               290 bytes
+  packages/flutter_midi_pro/.gitignore                              541 bytes
+  packages/flutter_midi_pro/.metadata                              1265 bytes
+  packages/flutter_midi_pro/.pubignore                              277 bytes
+  packages/flutter_midi_pro/CHANGELOG.md                          13849 bytes
+  packages/flutter_midi_pro/LICENSE                                1079 bytes
+  packages/flutter_midi_pro/README.md                             10040 bytes
+  packages/flutter_midi_pro/analysis_options.yaml                   235 bytes
+  packages/flutter_midi_pro/pubspec.yaml                            814 bytes
+  packages/flutter_midi_pro/android/.gitignore                      266 bytes
+  packages/flutter_midi_pro/android/build.gradle                   5052 bytes
+  packages/flutter_midi_pro/android/gradlew                        8763 bytes
+  packages/flutter_midi_pro/android/gradlew.bat                    2966 bytes
+  packages/flutter_midi_pro/android/settings.gradle                  38 bytes
+  packages/flutter_midi_pro/android/gradle/wrapper/gradle-wrapper.jar    43583 bytes
+  packages/flutter_midi_pro/android/gradle/wrapper/gradle-wrapper.properties      283 bytes
+  packages/flutter_midi_pro/android/src/main/AndroidManifest.xml      132 bytes
+  packages/flutter_midi_pro/android/src/main/cpp/CMakeLists.txt     4748 bytes
+  packages/flutter_midi_pro/android/src/main/cpp/native-lib.cpp    36539 bytes
+  packages/flutter_midi_pro/android/src/main/kotlin/com/melihhakanpektas/flutter_midi_pro/FlutterMidiProPlugin.kt    19315 bytes
+  packages/flutter_midi_pro/example/.gitignore                      703 bytes
+  packages/flutter_midi_pro/example/.metadata                      1262 bytes
+  packages/flutter_midi_pro/example/README.md                        34 bytes
+  packages/flutter_midi_pro/example/analysis_options.yaml           125 bytes
+  packages/flutter_midi_pro/example/pubspec.yaml                    708 bytes
+  packages/flutter_midi_pro/example/android/.gitignore              253 bytes
+  packages/flutter_midi_pro/example/android/build.gradle.kts        515 bytes
+  packages/flutter_midi_pro/example/android/gradle.properties       166 bytes
+  packages/flutter_midi_pro/example/android/settings.gradle.kts      771 bytes
+  packages/flutter_midi_pro/example/android/app/build.gradle.kts     1394 bytes
+  packages/flutter_midi_pro/example/android/app/src/debug/AndroidManifest.xml      378 bytes
+  packages/flutter_midi_pro/example/android/app/src/main/AndroidManifest.xml     2026 bytes
+  packages/flutter_midi_pro/example/android/app/src/main/kotlin/com/melihhakanpektas/flutter_midi_pro_example/MainActivity.kt      147 bytes
+  packages/flutter_midi_pro/example/android/app/src/main/res/drawable/launch_background.xml      434 bytes
+  packages/flutter_midi_pro/example/android/app/src/main/res/drawable-v21/launch_background.xml      438 bytes
+  packages/flutter_midi_pro/example/android/app/src/main/res/values/styles.xml      996 bytes
+  packages/flutter_midi_pro/example/android/app/src/main/res/values-night/styles.xml      995 bytes
+  packages/flutter_midi_pro/example/android/app/src/profile/AndroidManifest.xml      378 bytes
+  packages/flutter_midi_pro/example/android/gradle/wrapper/gradle-wrapper.properties      201 bytes
+  packages/flutter_midi_pro/example/assets/SalC5Light2.sf2     25265244 bytes
+  packages/flutter_midi_pro/example/assets/TimGM6mb.sf2         5969788 bytes
+  packages/flutter_midi_pro/example/ios/.gitignore                  569 bytes
+  packages/flutter_midi_pro/example/ios/Podfile                    1391 bytes
+  packages/flutter_midi_pro/example/ios/Flutter/AppFrameworkInfo.plist      774 bytes
+  packages/flutter_midi_pro/example/ios/Flutter/Debug.xcconfig      107 bytes
+  packages/flutter_midi_pro/example/ios/Flutter/Release.xcconfig      109 bytes
+  packages/flutter_midi_pro/example/ios/Runner/AppDelegate.swift      391 bytes
+  packages/flutter_midi_pro/example/ios/Runner/Info.plist          1641 bytes
+  packages/flutter_midi_pro/example/ios/Runner/Runner-Bridging-Header.h       38 bytes
+  packages/flutter_midi_pro/example/ios/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json     2519 bytes
+  packages/flutter_midi_pro/example/ios/Runner/Assets.xcassets/LaunchImage.imageset/Contents.json      391 bytes
+  packages/flutter_midi_pro/example/ios/Runner/Assets.xcassets/LaunchImage.imageset/README.md      336 bytes
+  packages/flutter_midi_pro/example/ios/Runner/Base.lproj/LaunchScreen.storyboard     2377 bytes
+  packages/flutter_midi_pro/example/ios/Runner/Base.lproj/Main.storyboard     1605 bytes
+  packages/flutter_midi_pro/example/ios/Runner.xcodeproj/project.pbxproj    30636 bytes
+  packages/flutter_midi_pro/example/ios/Runner.xcodeproj/project.xcworkspace/contents.xcworkspacedata      135 bytes
+  packages/flutter_midi_pro/example/ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist      238 bytes
+  packages/flutter_midi_pro/example/ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/WorkspaceSettings.xcsettings      226 bytes
+  packages/flutter_midi_pro/example/ios/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme     3833 bytes
+  packages/flutter_midi_pro/example/ios/Runner.xcworkspace/contents.xcworkspacedata      224 bytes
+  packages/flutter_midi_pro/example/ios/Runner.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist      238 bytes
+  packages/flutter_midi_pro/example/ios/Runner.xcworkspace/xcshareddata/WorkspaceSettings.xcsettings      226 bytes
+  packages/flutter_midi_pro/example/ios/RunnerTests/RunnerTests.swift      285 bytes
+  packages/flutter_midi_pro/example/lib/main.dart                 53890 bytes
+  packages/flutter_midi_pro/example/macos/.gitignore                 89 bytes
+  packages/flutter_midi_pro/example/macos/Podfile                  1366 bytes
+  packages/flutter_midi_pro/example/macos/Flutter/Flutter-Debug.xcconfig      125 bytes
+  packages/flutter_midi_pro/example/macos/Flutter/Flutter-Release.xcconfig      127 bytes
+  packages/flutter_midi_pro/example/macos/Flutter/GeneratedPluginRegistrant.swift      385 bytes
+  packages/flutter_midi_pro/example/macos/Runner/AppDelegate.swift      311 bytes
+  packages/flutter_midi_pro/example/macos/Runner/DebugProfile.entitlements      348 bytes
+  packages/flutter_midi_pro/example/macos/Runner/Info.plist        1060 bytes
+  packages/flutter_midi_pro/example/macos/Runner/MainFlutterWindow.swift      388 bytes
+  packages/flutter_midi_pro/example/macos/Runner/Release.entitlements      240 bytes
+  packages/flutter_midi_pro/example/macos/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json     1291 bytes
+  packages/flutter_midi_pro/example/macos/Runner/Base.lproj/MainMenu.xib    23729 bytes
+  packages/flutter_midi_pro/example/macos/Runner/Configs/AppInfo.xcconfig      619 bytes
+  packages/flutter_midi_pro/example/macos/Runner/Configs/Debug.xcconfig       77 bytes
+  packages/flutter_midi_pro/example/macos/Runner/Configs/Release.xcconfig       79 bytes
+  packages/flutter_midi_pro/example/macos/Runner/Configs/Warnings.xcconfig      580 bytes
+  packages/flutter_midi_pro/example/macos/Runner.xcodeproj/project.pbxproj    26373 bytes
+  packages/flutter_midi_pro/example/macos/Runner.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist      238 bytes
+  packages/flutter_midi_pro/example/macos/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme     3687 bytes
+  packages/flutter_midi_pro/example/macos/Runner.xcworkspace/contents.xcworkspacedata      152 bytes
+  packages/flutter_midi_pro/example/macos/Runner.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist      238 bytes
+  packages/flutter_midi_pro/example/macos/RunnerTests/RunnerTests.swift      290 bytes
+  packages/flutter_midi_pro/ios/.gitignore                          418 bytes
+  packages/flutter_midi_pro/ios/flutter_midi_pro.podspec           1111 bytes
+  packages/flutter_midi_pro/ios/flutter_midi_pro/Package.swift      810 bytes
+  packages/flutter_midi_pro/ios/flutter_midi_pro/Sources/flutter_midi_pro/FlutterMidiProPlugin.swift    34112 bytes
+  packages/flutter_midi_pro/ios/flutter_midi_pro/Sources/flutter_midi_pro/PrivacyInfo.xcprivacy      373 bytes
+  packages/flutter_midi_pro/lib/flutter_midi_pro.dart             36621 bytes
+  packages/flutter_midi_pro/lib/flutter_midi_pro_method_channel.dart     8459 bytes
+  packages/flutter_midi_pro/lib/flutter_midi_pro_platform_interface.dart     7674 bytes
+  packages/flutter_midi_pro/macos/flutter_midi_pro.podspec          950 bytes
+  packages/flutter_midi_pro/macos/flutter_midi_pro/Package.swift      813 bytes
+  packages/flutter_midi_pro/macos/flutter_midi_pro/Sources/flutter_midi_pro/FlutterMidiProPlugin.swift    20685 bytes
+  ... (61 additional files omitted from tree)
+```
+
+## Source & Config Snapshot (15/76 files, mode=sliced)
+### `pubspec.yaml` (661 bytes, 36 lines)
+```yaml
+    1: name: tab_generator
+    2: description: Tab Generator Studio application.
+    3: publish_to: 'none'
+    4: 
+    5: environment:
+    6:   sdk: '>=3.0.0 <4.0.0'
+    7: 
+    8: dependencies:
+    9:   flutter:
+   10:     sdk: flutter
+   11:   
+   12:   # Audio and MIDI (Local Native Plugin)
+   13:   flutter_midi_pro:
+   14:     path: ./packages/flutter_midi_pro
+   15:   
+   16:   # File Management & Storage
+   17:   file_picker: ^8.0.0
+   18:   shared_preferences: ^2.3.2
+   19:   share_plus: ^10.0.2
+   20:   path_provider: ^2.1.2
+   21:   # GPX Parsing
+   22:   archive: ^3.6.1
+   23:   xml: ^6.5.0
+   24: 
+   25: dev_dependencies:
+   26:   flutter_test:
+   27:     sdk: flutter
+   28:   flutter_lints: ^3.0.0
+   29: 
+   30: flutter:
+   31:   uses-material-design: true
+   32: 
+   33:   # Ensure your SoundFont is properly bundled here
+   34:   assets:
+   35:     - assets/
+   36:     - assets/guitar.sf2
+```
+
+### `analysis_options.yaml` (1546 bytes, 37 lines)
+```yaml
+    1: # This file configures the analyzer, which statically analyzes Dart code to
+    2: # check for errors, warnings, and lints.
+    3: #
+    4: # The issues identified by the analyzer are surfaced in the UI of Dart-enabled
+    5: # IDEs (https://dart.dev/tools#ides-and-editors). The analyzer can also be
+    6: # invoked from the command line by running `flutter analyze`.
+    7: 
+    8: # The following line activates a set of recommended lints for Flutter apps,
+    9: # packages, and plugins designed to encourage good coding practices.
+   10: analyzer:
+   11:   exclude:
+   12:     - build/**
+   13:     - android/**
+   14:     - ios/**
+   15:     - web/**
+   16:     - windows/**
+   17:     - macos/**
+   18:     - linux/**
+   19: include: package:flutter_lints/flutter.yaml
+   20: 
+   21: linter:
+   22:   # The lint rules applied to this project can be customized in the
+   23:   # section below to disable rules from the `package:flutter_lints/flutter.yaml`
+   24:   # included above or to enable additional rules. A list of all available lints
+   25:   # and their documentation is published at https://dart.dev/lints.
+   26:   #
+   27:   # Instead of disabling a lint rule for the entire project in the
+   28:   # section below, it can also be suppressed for a single line of code
+   29:   # or a specific dart file by using the `// ignore: name_of_lint` and
+   30:   # `// ignore_for_file: name_of_lint` syntax on the line or in the file
+   31:   # producing the lint.
+   32:   rules:
+   33:     # avoid_print: false  # Uncomment to disable the `avoid_print` rule
+   34:     # prefer_single_quotes: true  # Uncomment to enable the `prefer_single_quotes` rule
+   35: 
+   36: # Additional information about this file can be found at
+   37: # https://dart.dev/guides/language/analysis-options
+```
+
+### `README.md` (635 bytes, 17 lines)
+```markdown
+    1: # tab_generator
+    2: 
+    3: A new Flutter project.
+    4: 
+    5: ## Getting Started
+    6: 
+    7: This project is a starting point for a Flutter application.
+    8: 
+    9: A few resources to get you started if this is your first Flutter project:
+   10: 
+   11: - [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
+   12: - [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
+   13: - [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+   14: 
+   15: For help getting started with Flutter development, view the
+   16: [online documentation](https://docs.flutter.dev/), which offers tutorials,
+   17: samples, guidance on mobile development, and a full API reference.
+```
+
+### `lib/main.dart` (712 bytes, 27 lines)
+```dart
+    1: import 'package:flutter/material.dart';
+    2: import 'screens/tab_generator_screen.dart';
+    3: 
+    4: void main() {
+    5:   WidgetsFlutterBinding.ensureInitialized();
+    6:   runApp(const TabGeneratorApp());
+    7: }
+    8: 
+    9: class TabGeneratorApp extends StatelessWidget {
+   10:   const TabGeneratorApp({super.key});
+   11: 
+   12:   @override
+   13:   Widget build(BuildContext context) {
+   14:     return MaterialApp(
+   15:       title: 'Tab Generator Studio',
+   16:       debugShowCheckedModeBanner: false,
+   17:       theme: ThemeData(
+   18:         primarySwatch: Colors.blue,
+   19:         useMaterial3: true,
+   20:         brightness: Brightness.dark,
+   21:         scaffoldBackgroundColor: const Color(0xFF121212),
+   22:         canvasColor: const Color(0xFF121212),
+   23:       ),
+   24:       home: const TabGeneratorScreen(),
+   25:     );
+   26:   }
+   27: }
+```
+
+### `android/app/build.gradle.kts` (1730 bytes, 49 lines)
+```kotlin
+    1: plugins {
+    2:     id("com.android.application")
+    3:     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+    4:     id("dev.flutter.flutter-gradle-plugin")
+    5: }
+    6: 
+    7: android {
+    8:     namespace = "com.example.tab_generator"
+    9:     compileSdk = 36
+   10:     ndkVersion = flutter.ndkVersion
+   11: 
+   12:     compileOptions {
+   13:         sourceCompatibility = JavaVersion.VERSION_17
+   14:         targetCompatibility = JavaVersion.VERSION_17
+   15:     }
+   16: 
+   17:     defaultConfig {
+   18:         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
+   19:         applicationId = "com.example.tab_generator"
+   20:         // You can update the following values to match your application needs.
+   21:         // For more information, see: https://flutter.dev/to/review-gradle-config.
+   22:         minSdk = flutter.minSdkVersion
+   23:         targetSdk = 36
+   24:         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
+   25:         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
+   26:         // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
+   27:         // flag during build.
+   28:         versionCode = flutter.versionCode
+   29:         versionName = flutter.versionName
+   30:     }
+   31: 
+   32:     buildTypes {
+   33:         release {
+   34:             // TODO: Add your own signing config for the release build.
+   35:             // Signing with the debug keys for now, so `flutter run --release` works.
+   36:             signingConfig = signingConfigs.getByName("debug")
+   37:         }
+   38:     }
+   39: }
+   40: 
+   41: kotlin {
+   42:     compilerOptions {
+   43:         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+   44:     }
+   45: }
+   46: 
+   47: flutter {
+   48:     source = "../.."
+   49: }
+```
+
+### `ios/Runner/Info.plist` (2224 bytes, 70 lines)
+```xml
+    1: <?xml version="1.0" encoding="UTF-8"?>
+    2: <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+    3: <plist version="1.0">
+    4: <dict>
+    5: 	<key>CADisableMinimumFrameDurationOnPhone</key>
+    6: 	<true/>
+    7: 	<key>CFBundleDevelopmentRegion</key>
+    8: 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+    9: 	<key>CFBundleDisplayName</key>
+   10: 	<string>Tab Generator</string>
+   11: 	<key>CFBundleExecutable</key>
+   12: 	<string>$(EXECUTABLE_NAME)</string>
+   13: 	<key>CFBundleIdentifier</key>
+   14: 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+   15: 	<key>CFBundleInfoDictionaryVersion</key>
+   16: 	<string>6.0</string>
+   17: 	<key>CFBundleName</key>
+   18: 	<string>tab_generator</string>
+   19: 	<key>CFBundlePackageType</key>
+   20: 	<string>APPL</string>
+   21: 	<key>CFBundleShortVersionString</key>
+   22: 	<string>$(FLUTTER_BUILD_NAME)</string>
+   23: 	<key>CFBundleSignature</key>
+   24: 	<string>????</string>
+   25: 	<key>CFBundleVersion</key>
+   26: 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+   27: 	<key>LSRequiresIPhoneOS</key>
+   28: 	<true/>
+   29: 	<key>UIApplicationSceneManifest</key>
+   30: 	<dict>
+   31: 		<key>UIApplicationSupportsMultipleScenes</key>
+   32: 		<false/>
+   33: 		<key>UISceneConfigurations</key>
+   34: 		<dict>
+   35: 			<key>UIWindowSceneSessionRoleApplication</key>
+   36: 			<array>
+   37: 				<dict>
+   38: 					<key>UISceneClassName</key>
+   39: 					<string>UIWindowScene</string>
+   40: 					<key>UISceneConfigurationName</key>
+   41: 					<string>flutter</string>
+   42: 					<key>UISceneDelegateClassName</key>
+   43: 					<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>
+   44: 					<key>UISceneStoryboardFile</key>
+   45: 					<string>Main</string>
+   46: 				</dict>
+   47: 			</array>
+   48: 		</dict>
+   49: 	</dict>
+   50: 	<key>UIApplicationSupportsIndirectInputEvents</key>
+   51: 	<true/>
+   52: 	<key>UILaunchStoryboardName</key>
+   53: 	<string>LaunchScreen</string>
+   54: 	<key>UIMainStoryboardFile</key>
+   55: 	<string>Main</string>
+   56: 	<key>UISupportedInterfaceOrientations</key>
+   57: 	<array>
+   58: 		<string>UIInterfaceOrientationPortrait</string>
+   59: 		<string>UIInterfaceOrientationLandscapeLeft</string>
+   60: 		<string>UIInterfaceOrientationLandscapeRight</string>
+   61: 	</array>
+   62: 	<key>UISupportedInterfaceOrientations~ipad</key>
+   63: 	<array>
+   64: 		<string>UIInterfaceOrientationPortrait</string>
+   65: 		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+   66: 		<string>UIInterfaceOrientationLandscapeLeft</string>
+   67: 		<string>UIInterfaceOrientationLandscapeRight</string>
+   68: 	</array>
+   69: </dict>
+   70: </plist>
+```
+
+### `devtools_options.yaml` (184 bytes, 3 lines)
+```yaml
+    1: description: This file stores settings for Dart & Flutter DevTools.
+    2: documentation: https://docs.flutter.dev/tools/devtools/extensions#configure-extension-enablement-states
+    3: extensions:
+```
+
+### `instructions.md` (872 bytes, 14 lines)
+```markdown
+    1: # Agent Objective: 1:1 MIDI Playback Parity
+    2: 
+    3: Your goal is to achieve flawless playback alignment between our Flutter app's internal engine and official Guitar Pro MIDI output. 
+    4: 
+    5: I have generated `ground_truth.json` using the official software. 
+    6: I have executed our headless Dart test to generate `flutter_output.json`.
+    7: 
+    8: ## Your Task
+    9: 1. Run `python evaluate.py`.
+   10: 2. Analyze the terminal output to identify timing drifts, missing notes, or incorrect pitch bend envelopes.
+   11: 3. Modify the Dart parsing engine (`lib/services/gpx_parser_service.dart`) or the Dart playback timeline logic (`lib/screens/gpx_tab_screen.dart`).
+   12: 4. Re-run the headless flutter test to generate a new `flutter_output.json` (I have mapped this to a local shell script `./generate_test_json.sh`).
+   13: 5. Run `python evaluate.py` again.
+   14: 6. Repeat this loop autonomously until `evaluate.py` exits with code 0.
+```
+
+### `lib/scale_engine.dart` (16536 bytes, 449 lines)
+```dart
+    1: import 'dart:math';
+    2: 
+    3: /// How well a notes-per-string run matches what was asked for.
+    4: ///
+    5: /// The run is built upward in pitch from the lowest requested string and stops
+    6: /// at fret 24, so a high start fret can leave strings short. A profile with too
+    7: /// few notes for the string spacing can also skip scale notes between strings.
+    8: class NpsFit {
+    9:   /// String number -> notes asked for.
+   10:   final Map<int, int> requested;
+   11: 
+   12:   /// String number -> notes actually produced.
+   13:   final Map<int, int> generated;
+   14: 
+   15:   /// One entry per place where scale notes are skipped between two strings:
+   16:   /// `[lowerPitchedString, higherPitchedString, skippedScaleNotes]`.
+   17:   final List<List<int>> gaps;
+   18: 
+   19:   const NpsFit(this.requested, this.generated, this.gaps);
+   20: 
+   21:   int get requestedTotal => requested.values.fold(0, (int a, int b) => a + b);
+   22:   int get generatedTotal => generated.values.fold(0, (int a, int b) => a + b);
+   23:   bool get isShort => generatedTotal < requestedTotal;
+   24:   bool get hasGaps => gaps.isNotEmpty;
+   25:   int get skippedTotal => gaps.fold(0, (int a, List<int> g) => a + g[2]);
+   26: 
+   27:   /// Strings that got fewer notes than requested, lowest number first.
+   28:   List<int> get shortStrings => [
+   29:         for (final MapEntry<int, int> e in requested.entries)
+   30:           if ((generated[e.key] ?? 0) < e.value) e.key
+   31:       ]..sort();
+   32: }
+   33: 
+   34: /// How the motif builder's tokens land on the strings of the current position.
+   35: /// A token such as L4 asks for the 4th note of a string; when that string has
+   36: /// fewer notes the generator repeats the string's last note.
+   37: class MotifFit {
+   38:   /// Notes the motif produces over all string pairs.
+   39:   final int total;
+   40: 
+   41:   /// How many of them repeat a string's last note because the string is short.
+   42:   final int clamped;
+   43: 
+   44:   /// The tokens that were clamped somewhere, e.g. ["L4", "H4"].
+   45:   final List<String> clampedTokens;
+   46: 
+   47:   const MotifFit(this.total, this.clamped, this.clampedTokens);
+   48: }
+   49: 
+   50: class ScaleEngine {
+   51:   final Map<String, int> noteMap = {
+   52:     'C': 0, 'C#': 1, 'D': 2, 'D#': 3, 'E': 4, 'F': 5,
+   53:     'F#': 6, 'G': 7, 'G#': 8, 'A': 9, 'A#': 10, 'B': 11
+   54:   };
+   55: 
+   56:   final Map<String, List<int>> scaleFormulas = {
+   57:     'Minor Pentatonic': [0, 3, 5, 7, 10],
+   58:     'Major Pentatonic': [0, 2, 4, 7, 9],
+   59:     'Blues Scale': [0, 3, 5, 6, 7, 10],
+   60:     'Natural Minor': [0, 2, 3, 5, 7, 8, 10],
+   61:     'Major (Ionian)': [0, 2, 4, 5, 7, 9, 11],
+   62:     'Harmonic Minor': [0, 2, 3, 5, 7, 8, 11],
+   63:     'Melodic Minor': [0, 2, 3, 5, 7, 9, 11],
+   64:     'Harmonic Major': [0, 2, 4, 5, 7, 8, 11],
+   65:     'Phrygian Dominant': [0, 1, 4, 5, 7, 8, 10],
+   66:     'Dorian': [0, 2, 3, 5, 7, 9, 10],
+   67:     'Mixolydian': [0, 2, 4, 5, 7, 9, 10]
+   68:   };
+   69: 
+   70:   Map<int, int> openStrings = {1: 64, 2: 59, 3: 55, 4: 50, 5: 45, 6: 40};
+   71: 
+   72:   final Map<String, Map<int, int>> tunings = {
+   73:     'Standard E': {1: 64, 2: 59, 3: 55, 4: 50, 5: 45, 6: 40},
+   74:     'Drop D': {1: 64, 2: 59, 3: 55, 4: 50, 5: 45, 6: 38},
+   75:     'Eb Standard': {1: 63, 2: 58, 3: 54, 4: 49, 5: 44, 6: 39},
+   76:     'D Standard': {1: 62, 2: 57, 3: 53, 4: 48, 5: 43, 6: 38},
+   77:   };
+   78: 
+   79:   /// Switches the open-string pitches used by every generator below.
+   80:   /// Returns false (and leaves the tuning unchanged) for an unknown name.
+   81:   bool setTuning(String tuningName) {
+   82:     final t = tunings[tuningName];
+   83:     if (t == null) return false;
+   84:     openStrings = t;
+   85:     return true;
+   86:   }
+   87: 
+   88:   Map<int, List<int>> getScaleNotesBox(String key, String scale, int startFret, List<int> targetStrings) {
+   89:     int rootPc = noteMap[key] ?? 0;
+   90:     List<int> scalePcs = (scaleFormulas[scale] ?? []).map((step) => (rootPc + step) % 12).toList();
+   91: 
+   92:     Map<int, List<int>> boxDict = {};
+   93:     for (int stringNum in targetStrings) {
+   94:       int openMidi = openStrings[stringNum]!;
+   95:       List<int> stringFrets = [];
+   96:       for (int fret = startFret; fret < startFret + 4; fret++) {
+   97:         if (fret <= 24 && scalePcs.contains((openMidi + fret) % 12)) stringFrets.add(fret);
+   98:       }
+   99:       boxDict[stringNum] = stringFrets;
+  100:     }
+  101:     return boxDict;
+  102:   }
+  103: 
+  104:   Map<int, List<int>> getScaleNotes3NPS(String key, String scale, int startFret, List<int> targetStrings) {
+  105:     return _buildAscendingNPSBox(key, scale, startFret, targetStrings, List.filled(6, 3));
+  106:   }
+  107: 
+  108:   Map<int, List<int>> getScaleNotesCustomNPS(String key, String scale, int startFret, List<int> targetStrings, List<int> npsProfile) {
+  109:     return _buildAscendingNPSBox(key, scale, startFret, targetStrings, npsProfile);
+  110:   }
+  111: 
+  112:   Map<int, List<int>> _buildAscendingNPSBox(String key, String scale, int startFret, List<int> targetStrings, List<int> npsProfile) {
+  113:     int rootPc = noteMap[key] ?? 0;
+  114:     List<int> scalePcs = (scaleFormulas[scale] ?? []).map((step) => (rootPc + step) % 12).toList();
+  115:     Map<int, List<int>> boxDict = {};
+  116:     int lastMinPitch = -1;
+  117: 
+  ... (269 middle lines omitted in --sliced mode) ...
+  387:     for (int i = 0; i < sequence.length; i++) {
+  388:       result.add(sequence[i]);
+  389:       if ((i + 1) % interval == 0) {
+  390:         for (int b = 0; b < breakLen; b++) {
+  391:           result.add([-1, -1]);
+  392:         }
+  393:       }
+  394:     }
+  395:     return result;
+  396:   }
+  397: 
+  398:   String renderAsciiTab(
+  399:     List<List<int>> noteSequence, {
+  400:     required int notesPerMeasure,
+  401:     required String rhythmLabel,
+  402:     required String nps,
+  403:     int measuresPerSystem = 1,
+  404:     int beatsPerMeasure = 4,
+  405:     int tempo = 120,
+  406:     String? timeSignatureLabel,
+  407:   }) {
+  408:     int notesPerSystem = notesPerMeasure * (measuresPerSystem <= 0 ? 999 : measuresPerSystem);
+  409:     Map<int, String> stringLabels = {1: 'e', 2: 'B', 3: 'G', 4: 'D', 5: 'A', 6: 'E'};
+  410:     
+  411:     List<String> outputLines = [
+  412:       "Tempo: $tempo BPM ($nps Notes/Sec)", 
+  413:       "Time Signature: ${timeSignatureLabel ?? '$beatsPerMeasure/4'}", 
+  414:       "Rhythm: $rhythmLabel", 
+  415:       ""
+  416:     ];
+  417: 
+  418:     for (int sysStart = 0; sysStart < noteSequence.length; sysStart += notesPerSystem) {
+  419:       int sysEnd = min(sysStart + notesPerSystem, noteSequence.length);
+  420:       List<List<int>> systemNotes = noteSequence.sublist(sysStart, sysEnd);
+  421:       
+  422:       Map<int, String> systemGrid = {for (int s = 1; s <= 6; s++) s: "${stringLabels[s]}|"};
+  423:       
+  424:       for (int idx = 0; idx < systemNotes.length; idx++) {
+  425:         var note = systemNotes[idx];
+  426:         if (idx > 0 && idx % notesPerMeasure == 0) {
+  427:           for (int s = 1; s <= 6; s++) {
+  428:             systemGrid[s] = "${systemGrid[s]}|";
+  429:           }
+  430:         }
+  431:         int colWidth = (note[0] != -1 && note[1] >= 10) ? 4 : 3;
+  432:         for (int s = 1; s <= 6; s++) {
+  433:           if (s == note[0]) {
+  434:             systemGrid[s] = "${systemGrid[s]}-${note[1]}-";
+  435:           } else {
+  436:             systemGrid[s] = systemGrid[s]! + ("-" * colWidth);
+  437:           }
+  438:         }
+  439:       }
+  440:       
+  441:       for (int s = 1; s <= 6; s++) {
+  442:         systemGrid[s] = "${systemGrid[s]}|";
+  443:         outputLines.add(systemGrid[s]!);
+  444:       }
+  445:       outputLines.add("");
+  446:     }
+  447:     return outputLines.join("\n");
+  448:   }
+  449: }
+```
+
+### `lib/models/gp_beat.dart` (1298 bytes, 47 lines)
+```dart
+    1: import 'gp_note.dart';
+    2: 
+    3: enum StrumDirection { none, down, up }
+    4: 
+    5: class GpBeat {
+    6:   final List<GpNote> notes;
+    7: 
+    8:   /// Duration in quarter notes (swing already applied when the bar swings).
+    9:   final double duration;
+   10: 
+   11:   /// Written duration in quarter notes, before swing.
+   12:   final double? unswungDuration;
+   13:   final StrumDirection strumDirection;
+   14:   final int voiceIndex;
+   15: 
+   16:   const GpBeat({
+   17:     required this.notes,
+   18:     required this.duration,
+   19:     this.unswungDuration,
+   20:     this.strumDirection = StrumDirection.none,
+   21:     this.voiceIndex = 0,
+   22:   });
+   23: 
+   24:   factory GpBeat.rest({double duration = 0.25, int voiceIndex = 0}) => GpBeat(
+   25:         notes: [GpNote.rest(duration: duration)],
+   26:         duration: duration,
+   27:         unswungDuration: duration,
+   28:         voiceIndex: voiceIndex,
+   29:       );
+   30: 
+   31:   factory GpBeat.single(GpNote note, {double? duration, int voiceIndex = 0}) => GpBeat(
+   32:         notes: [note],
+   33:         duration: duration ?? note.duration,
+   34:         unswungDuration: duration ?? note.duration,
+   35:         voiceIndex: voiceIndex,
+   36:       );
+   37: 
+   38:   bool get isRest => notes.isEmpty || notes.every((n) => n.isRest);
+   39:   bool get isChord => notes.where((n) => !n.isRest).length > 1;
+   40: 
+   41:   GpNote? noteOnString(int stringNum) {
+   42:     for (final n in notes) {
+   43:       if (n.stringNum == stringNum) return n;
+   44:     }
+   45:     return null;
+   46:   }
+   47: }
+```
+
+### `lib/models/gp_note.dart` (4905 bytes, 181 lines)
+```dart
+    1: /// Types of guitar slides supported in Guitar Pro tabs.
+    2: enum SlideType {
+    3:   none,
+    4:   intoFromBelow,
+    5:   intoFromAbove,
+    6:   outDownwards,
+    7:   outUpwards,
+    8:   legato,
+    9:   shift,
+   10: }
+   11: 
+   12: /// Types of harmonics.
+   13: enum HarmonicType {
+   14:   none,
+   15:   natural,
+   16:   artificial,
+   17:   pinch,
+   18: }
+   19: 
+   20: /// A single point on a bend envelope curve.
+   21: class BendPoint {
+   22:   /// Normalised position inside the note, 0.0 (attack) .. 1.0 (end).
+   23:   final double position;
+   24: 
+   25:   /// Pitch offset in semitones (1.0 = one semitone, 2.0 = full-step bend).
+   26:   final double offset;
+   27: 
+   28:   const BendPoint({
+   29:     required this.position,
+   30:     required this.offset,
+   31:   });
+   32: 
+   33:   @override
+   34:   String toString() => 'BendPoint(pos: $position, offset: $offset)';
+   35: }
+   36: 
+   37: /// Pitch bend metadata for guitar string bends and release curves.
+   38: class GpBend {
+   39:   final double maximumPitchOffset;
+   40:   final List<BendPoint> envelope;
+   41: 
+   42:   const GpBend({
+   43:     required this.maximumPitchOffset,
+   44:     required this.envelope,
+   45:   });
+   46: 
+   47:   bool get hasRelease {
+   48:     if (envelope.length < 2) return false;
+   49:     double maxVal = 0.0;
+   50:     for (final p in envelope) {
+   51:       if (p.offset > maxVal) maxVal = p.offset;
+   52:     }
+   53:     final double finalVal = envelope.last.offset;
+   54:     return maxVal > 0.25 && finalVal < maxVal - 0.25;
+   55:   }
+   56: 
+   57:   @override
+   58:   String toString() => 'GpBend(max: $maximumPitchOffset, points: ${envelope.length})';
+   59: }
+   60: 
+   61: /// Vibrato modulation parameters for sustained notes.
+   62: class GpVibrato {
+   63:   final double amplitude;
+   64:   final double frequency;
+   65: 
+   66:   const GpVibrato({
+   67:     this.amplitude = 1.0,
+   68:     this.frequency = 5.0,
+   69:   });
+   70: 
+   71:   @override
+   72:   String toString() => 'GpVibrato(amp: $amplitude, freq: $frequency)';
+   73: }
+   74: 
+   75: /// A parsed Guitar Pro note with complete expressive technique metadata.
+   76: ///
+   77: /// * [stringNum] is the DISPLAY string: 1 = highest-pitched string of the
+   78: ///   track (so a 4-string bass uses 1..4, a 7-string guitar uses 1..7).
+   79: /// * [pitch] is the SOUNDING MIDI pitch. Tuning, capo and harmonics are
+   80: ///   already resolved by the parser; playback must not transpose it again.
+   81: /// * [isTie] is true only for the tie DESTINATION (the note that continues a
+   82: ///   previous one and must not be re-attacked). The tie origin is a normal note.
+   83: class GpNote {
+   84:   final int stringNum;
+   85:   final int fretNum;
+   86:   final int pitch;
+   87:   final double duration;
+   88:   final bool isTie;
+   89:   final bool isTieOrigin;
+   90:   final bool isLetRing;
+   91:   final bool isMuted;
+   92:   final bool isPalmMute;
+   93: 
+   94:   /// True for the destination of a hammer-on / pull-off (not picked).
+   95:   final bool isLegato;
+   96: 
+   97:   /// True for the note that starts a hammer-on / pull-off.
+   98:   final bool isHopoOrigin;
+   99:   final bool isGhost;
+  100:   final bool isTap;
+  101:   final bool isPercussion;
+  102:   final HarmonicType harmonicType;
+  103:   final SlideType slideType;
+  104:   final GpBend? bend;
+  105:   final GpVibrato? vibrato;
+  106: 
+  107:   const GpNote({
+  108:     required this.stringNum,
+  109:     required this.fretNum,
+  110:     this.pitch = -1,
+  111:     this.duration = 0.25,
+  112:     this.isTie = false,
+  113:     this.isTieOrigin = false,
+  114:     this.isLetRing = false,
+  115:     this.isMuted = false,
+  116:     this.isPalmMute = false,
+  117:     this.isLegato = false,
+  ... (1 middle lines omitted in --sliced mode) ...
+  119:     this.isGhost = false,
+  120:     this.isTap = false,
+  121:     this.isPercussion = false,
+  122:     this.harmonicType = HarmonicType.none,
+  123:     this.slideType = SlideType.none,
+  124:     this.bend,
+  125:     this.vibrato,
+  126:   });
+  127: 
+  128:   factory GpNote.rest({double duration = 0.25}) => GpNote(
+  129:         stringNum: -1,
+  130:         fretNum: -1,
+  131:         pitch: -1,
+  132:         duration: duration,
+  133:       );
+  134: 
+  135:   GpNote copyWith({double? duration}) => GpNote(
+  136:         stringNum: stringNum,
+  137:         fretNum: fretNum,
+  138:         pitch: pitch,
+  139:         duration: duration ?? this.duration,
+  140:         isTie: isTie,
+  141:         isTieOrigin: isTieOrigin,
+  142:         isLetRing: isLetRing,
+  143:         isMuted: isMuted,
+  144:         isPalmMute: isPalmMute,
+  145:         isLegato: isLegato,
+  146:         isHopoOrigin: isHopoOrigin,
+  147:         isGhost: isGhost,
+  148:         isTap: isTap,
+  149:         isPercussion: isPercussion,
+  150:         harmonicType: harmonicType,
+  151:         slideType: slideType,
+  152:         bend: bend,
+  153:         vibrato: vibrato,
+  154:       );
+  155: 
+  156:   bool get isRest => stringNum == -1 || fretNum == -1;
+  157: 
+  158:   int operator [](int index) {
+  159:     if (index == 0) return stringNum;
+  160:     if (index == 1) return fretNum;
+  161:     throw RangeError.index(index, this, 'GpNote only indexes 0 (stringNum) and 1 (fretNum)');
+  162:   }
+  163: 
+  164:   List<int> toRaw() => [stringNum, fretNum];
+  165: 
+  166:   @override
+  167:   String toString() {
+  168:     if (isRest) return 'GpNote.rest(dur: $duration)';
+  169:     return 'GpNote(s: $stringNum, f: $fretNum, p: $pitch, dur: $duration'
+  170:         '${isTie ? ', tie' : ''}'
+  171:         '${isGhost ? ', ghost' : ''}'
+  172:         '${isTap ? ', tap' : ''}'
+  173:         '${isLegato ? ', hopo' : ''}'
+  174:         '${slideType != SlideType.none ? ', ${slideType.name}' : ''}'
+  175:         '${harmonicType != HarmonicType.none ? ', harmonic' : ''}'
+  176:         '${isPalmMute ? ', PM' : ''}'
+  177:         '${isMuted ? ', mute' : ''}'
+  178:         '${bend != null ? ', bend' : ''}'
+  179:         '${vibrato != null ? ', vib' : ''})';
+  180:   }
+  181: }
+```
+
+### `lib/models/gp_score.dart` (1390 bytes, 52 lines)
+```dart
+    1: import 'gp_track.dart';
+    2: import 'master_bar_event.dart';
+    3: 
+    4: /// Parsed result of a Guitar Pro (.gp) file.
+    5: class GpScore {
+    6:   /// The original file name of the parsed file.
+    7:   final String fileName;
+    8: 
+    9:   /// The permanent local file path to the copied .gp file
+   10:   final String filePath;
+   11: 
+   12:   /// Song title from the GPIF `<Title>` element.
+   13:   final String title;
+   14: 
+   15:   /// Artist name from the GPIF `<Artist>` element.
+   16:   final String artist;
+   17: 
+   18:   /// Initial tempo in BPM.
+   19:   final int tempo;
+   20: 
+   21:   /// Sixteenth notes in the first measure.
+   22:   final int notesPerMeasure;
+   23: 
+   24:   /// One entry per written master bar (tempo map, time signatures, repeats).
+   25:   final List<MasterBarEvent> masterBars;
+   26: 
+   27:   /// Master-bar indices in PLAYBACK order, with repeats and alternate endings
+   28:   /// unrolled. Equal to 0..n-1 when the song has no repeats.
+   29:   final List<int> playOrder;
+   30: 
+   31:   /// Ordered list of parsed tracks.
+   32:   final List<GpTrack> tracks;
+   33: 
+   34:   const GpScore({
+   35:     required this.fileName,
+   36:     required this.filePath,
+   37:     required this.title,
+   38:     required this.artist,
+   39:     required this.tempo,
+   40:     required this.notesPerMeasure,
+   41:     this.masterBars = const [],
+   42:     this.playOrder = const [],
+   43:     required this.tracks,
+   44:   });
+   45: 
+   46:   /// Cleanly formats the title and artist for the UI
+   47:   String get songTitleFormatted {
+   48:     if (title.isEmpty) return artist;
+   49:     if (artist.isEmpty) return title;
+   50:     return '$title - $artist';
+   51:   }
+   52: }
+```
+
+### `lib/models/gp_track.dart` (2593 bytes, 83 lines)
+```dart
+    1: import 'gp_beat.dart';
+    2: import 'gp_note.dart';
+    3: 
+    4: /// Data model and enumerations shared by the GP Viewer feature.
+    5: 
+    6: /// Three-state loop mode for GP playback.
+    7: enum LoopMode {
+    8:   /// Play once to the end and stop.
+    9:   off,
+   10: 
+   11:   /// Loop the entire active track continuously.
+   12:   all,
+   13: 
+   14:   /// Loop strictly between selectionStart and selectionEnd.
+   15:   selection,
+   16: }
+   17: 
+   18: /// A parsed Guitar Pro track: metadata + ordered list of [GpBeat]s.
+   19: ///
+   20: /// * [id]                – Track identifier (index string).
+   21: /// * [name]              – Human-readable track name (e.g. "Lead Guitar").
+   22: /// * [beats]             – Beats in WRITTEN order (repeats are not unrolled;
+   23: ///                         see `GpScore.playOrder`). Every master bar owns at
+   24: ///                         least one beat, so [measureEndIndices] has exactly
+   25: ///                         one entry per master bar.
+   26: /// * [measureEndIndices] – Index of the last beat of each master bar.
+   27: /// * [tuning]            – Open-string MIDI pitches, LOWEST string first
+   28: ///                         (empty for percussion / unknown).
+   29: /// * [capo]              – Capo fret (already included in note pitches).
+   30: /// * [isPercussion]      – Drum track: route to MIDI channel 9.
+   31: class GpTrack {
+   32:   final String id;
+   33:   final String name;
+   34:   final List<GpBeat> beats;
+   35:   final List<int> measureEndIndices;
+   36:   final List<int> tuning;
+   37:   final int capo;
+   38:   final bool isPercussion;
+   39: 
+   40:   const GpTrack({
+   41:     required this.id,
+   42:     required this.name,
+   43:     required this.beats,
+   44:     this.measureEndIndices = const [],
+   45:     this.tuning = const [],
+   46:     this.capo = 0,
+   47:     this.isPercussion = false,
+   48:   });
+   49: 
+   50:   /// Number of tab lines to draw (6 when unknown).
+   51:   int get stringCount {
+   52:     if (isPercussion) return 6;
+   53:     return tuning.isEmpty ? 6 : tuning.length;
+   54:   }
+   55: 
+   56:   /// Index of the first beat of master bar [bar].
+   57:   int barStartIndex(int bar) {
+   58:     if (bar <= 0) return 0;
+   59:     if (bar - 1 >= measureEndIndices.length) return beats.length;
+   60:     return measureEndIndices[bar - 1] + 1;
+   61:   }
+   62: 
+   63:   /// Master bar that contains [beatIndex] (binary search).
+   64:   int barOfBeat(int beatIndex) {
+   65:     int lo = 0;
+   66:     int hi = measureEndIndices.length - 1;
+   67:     while (lo < hi) {
+   68:       final int mid = (lo + hi) >> 1;
+   69:       if (measureEndIndices[mid] >= beatIndex) {
+   70:         hi = mid;
+   71:       } else {
+   72:         lo = mid + 1;
+   73:       }
+   74:     }
+   75:     return lo;
+   76:   }
+   77: 
+   78:   /// Flattened list of all notes across beats.
+   79:   List<GpNote> get allNotes => beats.expand((b) => b.notes).toList();
+   80: 
+   81:   /// Rhythmic durations corresponding to each beat.
+   82:   List<double> get rhythms => beats.map((b) => b.duration).toList();
+   83: }
+```
+
+### `lib/models/lick_preset.dart` (6194 bytes, 108 lines)
+```dart
+    1: import 'preset_migrations.dart';
+    2: import 'studio_systems.dart';
+    3: 
+    4: class LickPreset {
+    5:   final String id, name, key, scale, tuning, system, fragment, customNps, pathway, direction, motifString, rhythm, customRhythmString, customAccentString, manualTabString, timeSignature, tabOutput;
+    6:   final int startFret, tempo, measuresPerLine, breakInterval, breakLength, endRests, instrumentIndex, patternMultiplier;
+    7:   final DateTime createdAt;
+    8: 
+    9:   LickPreset({
+   10:     required this.id, required this.name, required this.key, required this.scale, required this.tuning,
+   11:     required this.system, required this.fragment, required this.customNps, required this.startFret, required this.pathway,
+   12:     required this.direction, required this.motifString, required this.rhythm, required this.customRhythmString,
+   13:     required this.customAccentString, required this.manualTabString, required this.timeSignature,
+   14:     required this.tempo, required this.measuresPerLine, required this.breakInterval,
+   15:     required this.breakLength, required this.endRests, required this.tabOutput, required this.instrumentIndex,
+   16:     required this.patternMultiplier, required this.createdAt
+   17:   });
+   18: 
+   19:   LickPreset copyWith({
+   20:     String? id, String? name, String? key, String? scale, String? tuning, String? system, String? fragment,
+   21:     String? customNps, int? startFret, String? pathway, String? direction, String? motifString, String? rhythm,
+   22:     String? customRhythmString, String? customAccentString, String? manualTabString, String? timeSignature,
+   23:     int? tempo, int? measuresPerLine, int? breakInterval, int? breakLength, int? endRests, String? tabOutput,
+   24:     int? instrumentIndex, int? patternMultiplier, DateTime? createdAt,
+   25:   }) => LickPreset(
+   26:     id: id ?? this.id, name: name ?? this.name, key: key ?? this.key, scale: scale ?? this.scale,
+   27:     tuning: tuning ?? this.tuning, system: system ?? this.system, fragment: fragment ?? this.fragment,
+   28:     customNps: customNps ?? this.customNps, startFret: startFret ?? this.startFret, pathway: pathway ?? this.pathway,
+   29:     direction: direction ?? this.direction, motifString: motifString ?? this.motifString, rhythm: rhythm ?? this.rhythm,
+   30:     customRhythmString: customRhythmString ?? this.customRhythmString,
+   31:     customAccentString: customAccentString ?? this.customAccentString,
+   32:     manualTabString: manualTabString ?? this.manualTabString, timeSignature: timeSignature ?? this.timeSignature,
+   33:     tempo: tempo ?? this.tempo, measuresPerLine: measuresPerLine ?? this.measuresPerLine,
+   34:     breakInterval: breakInterval ?? this.breakInterval, breakLength: breakLength ?? this.breakLength,
+   35:     endRests: endRests ?? this.endRests, tabOutput: tabOutput ?? this.tabOutput,
+   36:     instrumentIndex: instrumentIndex ?? this.instrumentIndex,
+   37:     patternMultiplier: patternMultiplier ?? this.patternMultiplier, createdAt: createdAt ?? this.createdAt,
+   38:   );
+   39: 
+   40:   static const int minTempo = 40;
+   41:   static const int maxTempo = 300;
+   42: 
+   43:   /// Returns a copy of this preset with an updated [tempo].
+   44:   LickPreset updateTempo(int newTempo) => copyWith(tempo: newTempo);
+   45: 
+   46:   /// Returns a copy of this preset with an updated [tempo].
+   47:   LickPreset copyWithTempo(int newTempo) => copyWith(tempo: newTempo);
+   48: 
+   49:   Map<String, dynamic> toJson() => {
+   50:     'id': id, 'name': name, 'key': key, 'scale': scale, 'tuning': tuning, 'system': system,
+   51:     'fragment': fragment, 'customNps': customNps, 'startFret': startFret, 'pathway': pathway, 'direction': direction,
+   52:     'motifString': motifString, 'rhythm': rhythm, 'customRhythmString': customRhythmString,
+   53:     'customAccentString': customAccentString, 'manualTabString': manualTabString, 'timeSignature': timeSignature,
+   54:     'tempo': tempo, 'measuresPerLine': measuresPerLine, 'breakInterval': breakInterval,
+   55:     'breakLength': breakLength, 'endRests': endRests, 'tabOutput': tabOutput, 'instrumentIndex': instrumentIndex,
+   56:     'patternMultiplier': patternMultiplier, 'createdAt': createdAt.toIso8601String(),
+   57:     PresetMigrations.versionKey: PresetMigrations.currentVersion,
+   58:   };
+   59: 
+   60:   // Every field is read defensively: a value of the wrong type (hand-edited or
+   61:   // imported JSON) falls back to the default instead of throwing a TypeError.
+   62:   static String _s(Map<String, dynamic> j, String k, String d) {
+   63:     final v = j[k];
+   64:     return v is String ? v : d;
+   65:   }
+   66: 
+   67:   static int _i(Map<String, dynamic> j, String k, int d) {
+   68:     final v = j[k];
+   69:     if (v is int) return v;
+   70:     if (v is num) return v.toInt();
+   71:     if (v is String) return int.tryParse(v) ?? d;
+   72:     return d;
+   73:   }
+   74: 
+   75:   factory LickPreset.fromJson(Map<String, dynamic> raw) {
+   76:     // Old files are upgraded first (see PresetMigrations), then read defensively.
+   77:     final Map<String, dynamic> json = PresetMigrations.migrate(raw);
+   78:     final rawRhythm = _s(json, 'rhythm', 'Straight 16ths');
+   79:     return LickPreset(
+   80:       id: _s(json, 'id', ''),
+   81:       name: _s(json, 'name', ''),
+   82:       key: _s(json, 'key', 'C'),
+   83:       scale: _s(json, 'scale', 'Minor Pentatonic'),
+   84:       tuning: _s(json, 'tuning', 'Standard E'),
+   85:       system: StudioSystems.migrate(_s(json, 'system', StudioSystems.fretWindow)),
+   86:       fragment: _s(json, 'fragment', 'Full 6 Strings'),
+   87:       customNps: _s(json, 'customNps', '3,3,3,3,3,3'),
+   88:       startFret: _i(json, 'startFret', 5),
+   89:       pathway: _s(json, 'pathway', 'Straight Linear'),
+   90:       direction: _s(json, 'direction', 'Ascend -> Descend'),
+   91:       motifString: _s(json, 'motifString', ''),
+   92:       rhythm: rawRhythm == '16th' ? 'Straight 16ths' : rawRhythm,
+   93:       customRhythmString: _s(json, 'customRhythmString', '16,16,8'),
+   94:       customAccentString: _s(json, 'customAccentString', '1,0,0,0'),
+   95:       manualTabString: _s(json, 'manualTabString', '6:5, 6:8, 5:5, 5:7'),
+   96:       timeSignature: _s(json, 'timeSignature', 'Auto'),
+   97:       tempo: _i(json, 'tempo', 120),
+   98:       measuresPerLine: _i(json, 'measuresPerLine', 1),
+   99:       breakInterval: _i(json, 'breakInterval', 0),
+  100:       breakLength: _i(json, 'breakLength', 4),
+  101:       endRests: _i(json, 'endRests', 0),
+  102:       tabOutput: _s(json, 'tabOutput', ''),
+  103:       instrumentIndex: _i(json, 'instrumentIndex', 27),
+  104:       patternMultiplier: _i(json, 'patternMultiplier', 1),
+  105:       createdAt: DateTime.tryParse(_s(json, 'createdAt', '')) ?? DateTime.now(),
+  106:     );
+  107:   }
+  108: }
+```
+
+### `lib/models/master_bar_event.dart` (2781 bytes, 86 lines)
+```dart
+    1: /// A tempo change that happens inside a bar.
+    2: class TempoChange {
+    3:   /// Position inside the bar, 0.0 .. 1.0.
+    4:   final double ratio;
+    5: 
+    6:   /// Tempo in quarter-note BPM.
+    7:   final double bpm;
+    8: 
+    9:   const TempoChange({required this.ratio, required this.bpm});
+   10: 
+   11:   @override
+   12:   String toString() => 'TempoChange(@${(ratio * 100).toStringAsFixed(0)}% -> $bpm)';
+   13: }
+   14: 
+   15: class MasterBarEvent {
+   16:   final int barIndex;
+   17: 
+   18:   /// Tempo at the START of the bar (quarter-note BPM, rounded).
+   19:   final int tempo;
+   20:   final int numerator;
+   21:   final int denominator;
+   22:   final int startTick;
+   23: 
+   24:   /// Start of the bar in the WRITTEN (not unrolled) timeline at 100% speed.
+   25:   final double startMs;
+   26:   final double durationMs;
+   27:   final String tripletFeel;
+   28: 
+   29:   /// Tempo segments of this bar, sorted by ratio; always starts at ratio 0.
+   30:   /// Empty means "constant [tempo]".
+   31:   final List<TempoChange> tempoChanges;
+   32: 
+   33:   final bool isRepeatStart;
+   34:   final bool isRepeatEnd;
+   35: 
+   36:   /// Total number of times the repeated section is played (>= 2 when
+   37:   /// [isRepeatEnd]).
+   38:   final int repeatCount;
+   39: 
+   40:   /// 1-based pass numbers this bar belongs to (volta brackets). Empty = all.
+   41:   final List<int> alternateEndings;
+   42: 
+   43:   const MasterBarEvent({
+   44:     required this.barIndex,
+   45:     required this.tempo,
+   46:     required this.numerator,
+   47:     required this.denominator,
+   48:     required this.startTick,
+   49:     required this.startMs,
+   50:     required this.durationMs,
+   51:     this.tripletFeel = '',
+   52:     this.tempoChanges = const [],
+   53:     this.isRepeatStart = false,
+   54:     this.isRepeatEnd = false,
+   55:     this.repeatCount = 0,
+   56:     this.alternateEndings = const [],
+   57:   });
+   58: 
+   59:   int get sixteenthCount => (numerator * (16 / denominator)).round();
+   60: 
+   61:   /// Bar length in quarter notes.
+   62:   double get quarters => numerator * (4.0 / denominator);
+   63: 
+   64:   /// Tempo in force at the end of the bar (carried into the next bar).
+   65:   double get endTempo => tempoChanges.isEmpty ? tempo.toDouble() : tempoChanges.last.bpm;
+   66: 
+   67:   /// Converts an offset from the bar start (in quarter notes) to milliseconds
+   68:   /// at 100% speed, honouring tempo changes inside the bar. Offsets past the
+   69:   /// end of the bar continue at the last tempo.
+   70:   double quartersToMs(double q) {
+   71:     if (q <= 0) return 0.0;
+   72:     final List<TempoChange> segs =
+   73:         tempoChanges.isEmpty ? [TempoChange(ratio: 0, bpm: tempo.toDouble())] : tempoChanges;
+   74:     final double total = quarters;
+   75:     double ms = 0.0;
+   76:     for (int k = 0; k < segs.length; k++) {
+   77:       final double segStart = segs[k].ratio * total;
+   78:       final double segEnd = (k + 1 < segs.length) ? segs[k + 1].ratio * total : double.infinity;
+   79:       if (q <= segStart) break;
+   80:       final double overlapEnd = q < segEnd ? q : segEnd;
+   81:       final double bpm = segs[k].bpm <= 0 ? 120.0 : segs[k].bpm;
+   82:       ms += (overlapEnd - segStart) * (60000.0 / bpm);
+   83:     }
+   84:     return ms;
+   85:   }
+   86: }
+```
+
