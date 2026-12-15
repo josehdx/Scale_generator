@@ -4,13 +4,14 @@
 
 - **Repository:** `Scale_generator`
 - **Detected Stack:** `Flutter / Dart` (`flutter`)
-- **Tracked/Text Files Scanned:** `311` files (64315.6 KB excluding build/cache/binary/secrets)
-- **Top File Types:** `.dart` (75), `(no ext)` (25), `.swift` (25), `.xcconfig` (18), `.json` (18), `.xml` (15), `.plist` (14), `.h` (10)
+- **Tracked/Text Files Scanned:** `313` files (64327.6 KB excluding build/cache/binary/secrets)
+- **Top File Types:** `.dart` (77), `(no ext)` (25), `.swift` (25), `.xcconfig` (18), `.json` (18), `.xml` (15), `.plist` (14), `.h` (10)
 
 ## Git Status, Recent Commits & Redacted Env
 ```
 
 -- git log -n 8 --oneline --
+6b39cfa sync
 6019647 sync
 b972ae3 last fix
 c737d1f tab_sting_fix
@@ -18,7 +19,6 @@ d3003a2 graddle update
 726ae2b updates
 604c388 UI_improvements
 19c5995 post_audit
-50745fd fix gp scrolling
 ```
 
 ## Project File Tree (Filtered)
@@ -107,7 +107,7 @@ d3003a2 graddle update
   lib/models/studio_systems.dart                                   1522 bytes
   lib/screens/gpx_tab_screen.dart                                 20071 bytes
   lib/screens/saved_presets_screen.dart                           35192 bytes
-  lib/screens/tab_generator_screen.dart                           56791 bytes
+  lib/screens/tab_generator_screen.dart                           59759 bytes
   lib/services/gp_writer_service.dart                              8993 bytes
   lib/services/gpx_parser_service.dart                            33514 bytes
   lib/services/midi_service.dart                                   3881 bytes
@@ -122,7 +122,7 @@ d3003a2 graddle update
   lib/utils/nps_profile.dart                                       2666 bytes
   lib/utils/pitch_curve.dart                                       4157 bytes
   lib/utils/play_order.dart                                        3252 bytes
-  lib/utils/tab_sequence_builder.dart                             19454 bytes
+  lib/utils/tab_sequence_builder.dart                             20058 bytes
   lib/utils/time_signature.dart                                    1094 bytes
   lib/widgets/interactive_fretboard.dart                           7789 bytes
   lib/widgets/interactive_tab_display.dart                        27123 bytes
@@ -131,6 +131,7 @@ d3003a2 graddle update
   lib/widgets/gpx_viewer/gpx_seek_bar.dart                         3765 bytes
   lib/widgets/gpx_viewer/gpx_track_menu.dart                       7603 bytes
   lib/widgets/studio/formatting_section.dart                       9340 bytes
+  lib/widgets/studio/note_trainer_section.dart                     4730 bytes
   lib/widgets/studio/nps_editor.dart                               4232 bytes
   lib/widgets/studio/pathways_section.dart                         8892 bytes
   lib/widgets/studio/studio_components.dart                       16039 bytes
@@ -272,11 +273,10 @@ d3003a2 graddle update
   packages/flutter_midi_pro/lib/flutter_midi_pro_platform_interface.dart     7674 bytes
   packages/flutter_midi_pro/macos/flutter_midi_pro.podspec          950 bytes
   packages/flutter_midi_pro/macos/flutter_midi_pro/Package.swift      813 bytes
-  packages/flutter_midi_pro/macos/flutter_midi_pro/Sources/flutter_midi_pro/FlutterMidiProPlugin.swift    20685 bytes
-  ... (61 additional files omitted from tree)
+  ... (63 additional files omitted from tree)
 ```
 
-## Source & Config Snapshot (15/76 files, mode=sliced)
+## Source & Config Snapshot (15/78 files, mode=sliced)
 ### `pubspec.yaml` (661 bytes, 36 lines)
 ```yaml
     1: name: tab_generator

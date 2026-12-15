@@ -29,7 +29,9 @@ import '../widgets/studio/theory_section.dart';
 import '../widgets/studio/pathways_section.dart';
 import '../widgets/studio/formatting_section.dart';
 import '../widgets/studio/tab_output_section.dart';
+import '../widgets/studio/note_trainer_section.dart';
 import '../widgets/studio/studio_dialogs.dart';
+// [atomic:stage2_note_trainer_studio]
 import 'saved_presets_screen.dart';
 import 'gpx_tab_screen.dart';
 
@@ -90,6 +92,10 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
   bool _isPathwaysExpanded = false;
   bool _isFormattingExpanded = false;
   bool _isTabExpanded = true;
+  bool _isTrainerExpanded = false;
+  bool _isTrainerEnabled = false;
+  int _trainerNoteCount = 1;
+  int _fullSequenceNoteCount = 0;
 
   final ScrollController _fretboardScrollController = ScrollController();
   final ValueNotifier<Map<String, dynamic>?> _activeNoteNotifier = ValueNotifier(null);
@@ -590,10 +596,23 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
 
     // The builder switches the engine to the preset's tuning itself, so the
     // generated frets always match the tuning that is selected right now.
+    final List<List<int>> fullSequence = _selectedSystem == StudioSystems.manual
+        ? const []
+        : _builder.buildSequenceForPreset(
+            currentState.copyWith(breakInterval: 0, endRests: 0),
+          );
+    final int totalPlayableNotes = fullSequence.length;
+    final bool trainerActive = _isTrainerEnabled &&
+        _selectedSystem != StudioSystems.manual &&
+        totalPlayableNotes > 0;
+    final int clampedTrainerCount =
+        totalPlayableNotes > 0 ? _trainerNoteCount.clamp(1, totalPlayableNotes) : 1;
+
     List<List<int>> sequence = _builder.buildSequenceForPreset(
       currentState,
       selectionStart: _selectionStart,
       selectionEnd: _selectionEnd,
+      maxNotes: trainerActive ? clampedTrainerCount : null,
     );
 
     final List<String> npsWarnings = _npsWarningsFor(currentState);
@@ -619,6 +638,8 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
       _rhythmWarning = rhythmWarning;
       _accentWarning = accentWarning;
       _indexWarning = indexWarning;
+      _fullSequenceNoteCount = totalPlayableNotes;
+      _trainerNoteCount = clampedTrainerCount;
       _currentSequence = sequence;
       _currentBeats = _builder.sequenceToBeats(sequence);
       if (_selectionEnd >= sequence.length || _selectionStart >= sequence.length) {
@@ -1185,6 +1206,43 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
                             onBeatTapped: _onBeatTapped,
                           ),
                         ),
+                        if (_selectedSystem != StudioSystems.manual)
+                          CollapsibleSection(
+                            title: "  5. Note-by-Note Trainer",
+                            isExpanded: _isTrainerExpanded,
+                            onToggle: () => setState(() => _isTrainerExpanded = !_isTrainerExpanded),
+                            child: NoteTrainerSection(
+                              isEnabled: _isTrainerEnabled,
+                              noteCount: _trainerNoteCount,
+                              totalNotes: _fullSequenceNoteCount,
+                              lickLength: _lickLength,
+                              onToggleEnabled: (enabled) {
+                                final bool wasPlaying = _isPlaying;
+                                setState(() {
+                                  _isTrainerEnabled = enabled;
+                                  _selectionStart = -1;
+                                  _selectionEnd = -1;
+                                  _tapAnchorIndex = null;
+                                  if (enabled && _trainerNoteCount > _fullSequenceNoteCount) {
+                                    _trainerNoteCount = 1;
+                                  }
+                                });
+                                _generateTab();
+                                if (wasPlaying) _playLick();
+                              },
+                              onNoteCountChanged: (count) {
+                                final bool wasPlaying = _isPlaying;
+                                setState(() {
+                                  _trainerNoteCount = count;
+                                  _selectionStart = -1;
+                                  _selectionEnd = -1;
+                                  _tapAnchorIndex = null;
+                                });
+                                _generateTab();
+                                if (wasPlaying) _playLick();
+                              },
+                            ),
+                          ),
                         const SizedBox(height: 16),
                       ],
                     ),

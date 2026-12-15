@@ -264,10 +264,12 @@ class TabSequenceBuilder {
     return engine.analyzeNpsFit(preset.key, preset.scale, requested, box);
   }
 
+  // [atomic:stage1_motif_return_and_max_notes]
   List<List<int>> buildSequenceForPreset(
     LickPreset preset, {
     int selectionStart = -1,
     int selectionEnd = -1,
+    int? maxNotes,
   }) {
     // Generate in the preset's own tuning. The engine used to be switched only
     // inside the fretboard widget's build(), i.e. AFTER the tab was generated.
@@ -352,8 +354,20 @@ class TabSequenceBuilder {
       List<List<int>> patternNotes;
       
       if (preset.pathway == "Custom Motif Builder") {
-        List<String> tokens = (preset.motifString).split(',').where((s) => s.isNotEmpty).toList();
-        patternNotes = engine.buildCustomMotif(boxDict, tokens.join(','), stStr, enStr);
+        final String motifStr = preset.motifString
+            .split(',')
+            .map((s) => s.trim())
+            .where((s) => s.isNotEmpty)
+            .join(',');
+        patternNotes = engine.buildCustomMotif(boxDict, motifStr, stStr, enStr);
+
+        if (preset.direction.startsWith("One-Way")) {
+          currentSequence = patternNotes;
+        } else {
+          final List<List<int>> returnNotes =
+              engine.buildCustomMotif(boxDict, motifStr, enStr, stStr);
+          currentSequence = [...patternNotes, ...returnNotes];
+        }
       } else {
         List<List<int>> baseNotes = engine.flattenBoxDict(boxDict, stStr, enStr);
         lastBaseNoteCount = baseNotes.length;
@@ -371,17 +385,21 @@ class TabSequenceBuilder {
             patternNotes = baseNotes;
           }
         }
-      }
 
-      if (preset.direction.startsWith("One-Way")) {
-        currentSequence = patternNotes;
-      } else {
-        currentSequence = [...patternNotes, ...patternNotes.reversed.skip(1)];
+        if (preset.direction.startsWith("One-Way")) {
+          currentSequence = patternNotes;
+        } else {
+          currentSequence = [...patternNotes, ...patternNotes.reversed.skip(1)];
+        }
       }
     }
 
     if (currentSequence.isNotEmpty) {
       currentSequence = _applyPatternMultiplier(currentSequence, preset);
+
+      if (maxNotes != null && maxNotes > 0 && maxNotes < currentSequence.length) {
+        currentSequence = currentSequence.sublist(0, maxNotes);
+      }
       
       currentSequence = engine.applyIntervalBreaks(currentSequence, preset.breakInterval, preset.breakLength);
       
