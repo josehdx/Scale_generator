@@ -1,3 +1,4 @@
+// [atomic:patch_stage_b]
 import 'package:flutter/foundation.dart';
 import 'package:flutter_midi_pro/flutter_midi_pro.dart';
 
@@ -14,28 +15,57 @@ class MidiService {
 
   bool _isInitializing = false;
   bool _isReady = false;
+  final Set<VoidCallback> _stopListeners = {};
 
   bool get isReady => _isReady && _soundfontId != null;
   int? get soundfontId => _soundfontId;
+
+  void registerStopListener(VoidCallback listener) => _stopListeners.add(listener);
+  void unregisterStopListener(VoidCallback listener) => _stopListeners.remove(listener);
+
+  /// Stops active playback across other registered screens so two schedulers
+  /// never drive the shared synthesizer concurrently.
+  void stopAllPlayback({VoidCallback? except}) {
+    for (final VoidCallback listener in List<VoidCallback>.of(_stopListeners)) {
+      if (listener != except) listener();
+    }
+  }
 
   Future<void> init() async {
     if (_isReady || _isInitializing) return;
     _isInitializing = true;
 
     try {
+      // Ensure iOS plays even when the hardware Ring/Silent switch is muted.
+      try {
+        await midiPro.configureAudioSession(
+          category: AudioSessionCategory.playback,
+          mixWithOthers: true,
+        );
+      } catch (_) {}
+
       if (!midiPro.isInitialized) {
-        await midiPro.init(sampleRate: 44100, bufferSize: 64, polyphony: 64);
+        await midiPro.init(sampleRate: 48000, bufferSize: 256, polyphony: 64);
       }
-      
+
       _soundfontId = await midiPro.loadSoundfontAsset(
         assetPath: 'assets/guitar.sf2',
         program: 27,
       );
-      
+
       if (_soundfontId != null) {
+        // Best-effort GM drumkit setup on MIDI channel 9 for GP Viewer drum tracks.
+        try {
+          await midiPro.selectInstrument(
+            sfId: _soundfontId!,
+            channel: 9,
+            bank: 128,
+            program: 0,
+          );
+        } catch (_) {}
         await configurePitchBendSensitivity();
       }
-      
+
       _isReady = true;
       debugPrint('[MIDI_SERVICE] Native MIDI engine & SoundFont initialized successfully.');
     } catch (e) {
@@ -47,12 +77,14 @@ class MidiService {
 
   Future<void> configurePitchBendSensitivity() async {
     if (_soundfontId == null) return;
-    
+
     // Configure pitch bend range to +/- 12 semitones across all 16 channels
     for (int ch = 0; ch < 16; ch++) {
-      await midiPro.sendMidiEvent(status: 0xB0 | ch, data1: 101, data2: 0, sfId: _soundfontId!);
-      await midiPro.sendMidiEvent(status: 0xB0 | ch, data1: 100, data2: 0, sfId: _soundfontId!);
-      await midiPro.sendMidiEvent(status: 0xB0 | ch, data1: 6, data2: 12, sfId: _soundfontId!);
+      await midiPro.setPitchBendRange(
+        sfId: _soundfontId!,
+        channel: ch,
+        semitones: 12,
+      );
     }
   }
 
@@ -100,9 +132,19 @@ class MidiService {
     );
   }
 
-  Future<void> selectInstrument(int program, {int channel = 0}) async {
+  Future<void> selectInstrument(int program, {int channel = 0, int bank = 0}) async {
     if (_isReady && _soundfontId != null) {
-      await midiPro.selectInstrument(sfId: _soundfontId!, program: program);
+      await midiPro.selectInstrument(
+        sfId: _soundfontId!,
+        channel: channel,
+        bank: bank,
+        program: program,
+      );
+      await midiPro.setPitchBendRange(
+        sfId: _soundfontId!,
+        channel: channel,
+        semitones: 12,
+      );
     }
   }
 }

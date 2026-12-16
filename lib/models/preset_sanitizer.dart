@@ -1,3 +1,4 @@
+// [atomic:patch_stage_a]
 import '../utils/direction_rules.dart';
 import '../utils/lick_length.dart';
 import '../utils/nps_profile.dart';
@@ -127,9 +128,12 @@ class PresetSanitizer {
     String pick(String v, Set<String> options, String fallback) =>
         options.contains(v) ? v : (options.contains(fallback) ? fallback : options.first);
 
+    final String cleanSystem =
+        pick(StudioSystems.migrate(p.system), systems, StudioSystems.fretWindow);
+
     // "start-end" strings (1..6), or a single string number for Single String.
     String fragment = p.fragment;
-    if (p.system == "Single String Horizontal") {
+    if (cleanSystem == StudioSystems.singleString) {
       fragment = (int.tryParse(fragment) ?? 1).clamp(1, 6).toString();
     } else if (fragment.contains('-')) {
       final parts = fragment.split('-');
@@ -142,9 +146,9 @@ class PresetSanitizer {
       key: pick(p.key, keys, "C"),
       scale: pick(p.scale, scales, "Minor Pentatonic"),
       tuning: pick(p.tuning, tunings, "Standard E"),
-      system: pick(StudioSystems.migrate(p.system), systems, StudioSystems.fretWindow),
+      system: cleanSystem,
       pathway: pick(p.pathway, pathways, "Straight Linear"),
-      direction: _directionMatchingStrings(pick(p.direction, directions, "Ascend -> Descend"), fragment, p.system),
+      direction: _directionMatchingStrings(pick(p.direction, directions, "Ascend -> Descend"), fragment, cleanSystem),
       timeSignature: pick(p.timeSignature, timeSignatures, "Auto"),
       rhythm: pick(p.rhythm, rhythms, "Straight 16ths"),
       fragment: fragment,

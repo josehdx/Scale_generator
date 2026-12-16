@@ -1,3 +1,4 @@
+// [atomic:patch_stage_a]
 import 'package:flutter/material.dart';
 import '../../models/gp_beat.dart';
 import '../interactive_tab_display.dart';
@@ -42,6 +43,16 @@ class _TabOutputSectionState extends State<TabOutputSection> {
     super.initState();
     _localPlayingNotifier = ValueNotifier(-1);
     widget.activeNoteNotifier.addListener(_syncNotifier);
+  }
+
+  @override
+  void didUpdateWidget(covariant TabOutputSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.activeNoteNotifier != oldWidget.activeNoteNotifier) {
+      oldWidget.activeNoteNotifier.removeListener(_syncNotifier);
+      widget.activeNoteNotifier.addListener(_syncNotifier);
+      _syncNotifier();
+    }
   }
 
   @override

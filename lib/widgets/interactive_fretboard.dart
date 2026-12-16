@@ -1,3 +1,4 @@
+// [atomic:patch_stage_c]
 import 'package:flutter/material.dart';
 import '../scale_engine.dart';
 
@@ -20,6 +21,7 @@ class InteractiveFretboard extends StatelessWidget {
 
   static const List<String> _sharpNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
   static const List<String> _flatNames = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+  static const Set<int> _markerFrets = {3, 5, 7, 9, 12, 15, 17, 19, 21, 24};
 
   const InteractiveFretboard({
     super.key,
@@ -39,8 +41,8 @@ class InteractiveFretboard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     engine.setTuning(selectedTuning);
-    List<int> scaleFormula = engine.scaleFormulas[selectedScale] ?? [];
-    int rootPitch = engine.noteMap[selectedKey] ?? 0;
+    final Set<int> scaleFormula = (engine.scaleFormulas[selectedScale] ?? const <int>[]).toSet();
+    final int rootPitch = engine.noteMap[selectedKey] ?? 0;
 
     return Container(
       height: 225, 
@@ -134,7 +136,7 @@ class InteractiveFretboard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(
                 children: List.generate(25, (fretNum) {
-                  bool isMarker = [3, 5, 7, 9, 12, 15, 17, 19, 21, 24].contains(fretNum);
+                  final bool isMarker = _markerFrets.contains(fretNum);
                   
                   return Container(
                     width: fretNum == 0 ? 36 : 46,

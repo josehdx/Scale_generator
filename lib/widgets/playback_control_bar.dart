@@ -1,3 +1,4 @@
+// [atomic:patch_stage_c]
 import 'package:flutter/material.dart';
 import '../models/gp_track.dart';
 
@@ -146,51 +147,15 @@ class PlaybackControlBar extends StatelessWidget {
                           ),
                         ),
                         GestureDetector(
-                          onTap: () {
-                            final TextEditingController ctrl = TextEditingController(text: current.toStringAsFixed(2));
-                            showDialog(
+                          onTap: () async {
+                            final double? nextSpeed = await showDialog<double>(
                               context: context,
-                              builder: (dialogCtx) => AlertDialog(
-                                backgroundColor: Colors.grey.shade900,
-                                title: const Text('Set Speed (0.10 - 2.00)', style: TextStyle(color: Colors.white, fontSize: 16)),
-                                content: TextField(
-                                  controller: ctrl,
-                                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                  style: const TextStyle(color: Colors.white),
-                                  decoration: const InputDecoration(
-                                    focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.blueAccent)),
-                                  ),
-                                  autofocus: true,
-                                  onSubmitted: (val) {
-                                    double? parsed = double.tryParse(val);
-                                    if (parsed != null) {
-                                      double clamped = ((parsed * 100).round() / 100.0).clamp(0.1, 2.0);
-                                      setModalState(() => current = clamped);
-                                      onSpeedChanged!(clamped);
-                                    }
-                                    Navigator.pop(dialogCtx);
-                                  },
-                                ),
-                                actions: [
-                                  TextButton(
-                                    child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
-                                    onPressed: () => Navigator.pop(dialogCtx)
-                                  ),
-                                  ElevatedButton(
-                                    child: const Text('Set'),
-                                    onPressed: () {
-                                      double? parsed = double.tryParse(ctrl.text);
-                                      if (parsed != null) {
-                                        double clamped = ((parsed * 100).round() / 100.0).clamp(0.1, 2.0);
-                                        setModalState(() => current = clamped);
-                                        onSpeedChanged!(clamped);
-                                      }
-                                      Navigator.pop(dialogCtx);
-                                    }
-                                  )
-                                ],
-                              ),
+                              builder: (_) => _SpeedInputDialog(initialSpeed: current),
                             );
+                            if (nextSpeed != null && context.mounted) {
+                              setModalState(() => current = nextSpeed);
+                              onSpeedChanged!(nextSpeed);
+                            }
                           },
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -551,6 +516,63 @@ class PlaybackControlBar extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+class _SpeedInputDialog extends StatefulWidget {
+  final double initialSpeed;
+  const _SpeedInputDialog({required this.initialSpeed});
+
+  @override
+  State<_SpeedInputDialog> createState() => _SpeedInputDialogState();
+}
+
+class _SpeedInputDialogState extends State<_SpeedInputDialog> {
+  late final TextEditingController _ctrl =
+      TextEditingController(text: widget.initialSpeed.toStringAsFixed(2));
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final double? parsed = double.tryParse(_ctrl.text.trim());
+    if (parsed == null) {
+      Navigator.of(context).pop();
+      return;
+    }
+    final double clamped = ((parsed * 100).round() / 100.0).clamp(0.1, 2.0);
+    Navigator.of(context).pop(clamped);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: Colors.grey.shade900,
+      title: const Text('Set Speed (0.10 - 2.00)', style: TextStyle(color: Colors.white, fontSize: 16)),
+      content: TextField(
+        controller: _ctrl,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        style: const TextStyle(color: Colors.white),
+        decoration: const InputDecoration(
+          focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.blueAccent)),
+        ),
+        autofocus: true,
+        onSubmitted: (_) => _submit(),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+        ),
+        ElevatedButton(
+          onPressed: _submit,
+          child: const Text('Set'),
+        ),
+      ],
     );
   }
 }

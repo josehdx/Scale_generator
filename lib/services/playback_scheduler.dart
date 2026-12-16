@@ -1,3 +1,5 @@
+// [atomic:final_scheduler_load_clamp]
+// [atomic:patch_stage_b]
 import 'dart:async';
 
 import '../utils/gp_timeline.dart';
@@ -80,7 +82,7 @@ class PlaybackScheduler {
   set speed(double v) {
     final double clamped = v.clamp(0.1, 4.0).toDouble();
     if (clamped == _speed) return;
-    if (_running) {
+    if (_running && _clock.isRunning) {
       _basePosMs = positionMs;
       _clock
         ..reset()
@@ -103,9 +105,10 @@ class PlaybackScheduler {
     final int token = _invalidate();
     _silenceAll(); // never leave the previous run's notes hanging
     _events = events;
-    _durationMs = durationMs;
+    final double safeDuration = durationMs < 0.0 ? 0.0 : durationMs;
+    _durationMs = safeDuration;
     this.loop = loop;
-    _basePosMs = fromMs.clamp(0.0, durationMs).toDouble();
+    _basePosMs = fromMs.clamp(0.0, safeDuration).toDouble();
     _next = _indexAtOrAfter(_basePosMs);
     _lastBeat = -1;
     _running = true;
@@ -134,7 +137,7 @@ class PlaybackScheduler {
     _invalidate();
     _silenceAll();
     _events = events;
-    _durationMs = durationMs;
+    _durationMs = durationMs < 0.0 ? 0.0 : durationMs;
     this.loop = loop;
     _running = false;
     _basePosMs = 0.0;
@@ -146,7 +149,8 @@ class PlaybackScheduler {
   /// or loaded. Sounding notes are released, and the playhead is moved to the
   /// beat at that position.
   void seekMs(double ms) {
-    final double target = ms.clamp(0.0, _durationMs).toDouble();
+    final double safeMax = _durationMs < 0.0 ? 0.0 : _durationMs;
+    final double target = ms.clamp(0.0, safeMax).toDouble();
     final bool wasRunning = _running;
     final int token = _invalidate();
     _silenceAll();
@@ -231,7 +235,9 @@ class PlaybackScheduler {
   int _invalidate() {
     _token++;
     _sleepTimer?.cancel();
-    _clock.stop();
+    _clock
+      ..stop()
+      ..reset();
     _poke();
     return _token;
   }

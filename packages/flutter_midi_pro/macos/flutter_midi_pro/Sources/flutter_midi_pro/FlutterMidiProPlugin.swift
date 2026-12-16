@@ -1,3 +1,4 @@
+// [atomic:patch_stage_b]
 import FlutterMacOS
 import CoreMIDI
 import AVFAudio
@@ -170,8 +171,13 @@ public class FlutterMidiProPlugin: NSObject, FlutterPlugin {
   private func loadInstrument(_ sampler: AVAudioUnitSampler, url: URL, bank: Int, program: Int) throws {
     let isPercussion = (bank == 128)
     let bankMSB: UInt8 = isPercussion ? UInt8(kAUSampler_DefaultPercussionBankMSB) : UInt8(kAUSampler_DefaultMelodicBankMSB)
-    let bankLSB: UInt8 = isPercussion ? 0 : UInt8(bank)
-    try sampler.loadSoundBankInstrument(at: url, program: UInt8(program), bankMSB: bankMSB, bankLSB: bankLSB)
+    let bankLSB: UInt8 = isPercussion ? 0 : UInt8(clamping: max(0, bank))
+    try sampler.loadSoundBankInstrument(
+      at: url,
+      program: UInt8(clamping: min(127, max(0, program))),
+      bankMSB: bankMSB,
+      bankLSB: bankLSB
+    )
   }
 
   private func applyReverb() {
@@ -362,7 +368,11 @@ public class FlutterMidiProPlugin: NSObject, FlutterPlugin {
             result(nil)
             return
         }
-        soundfontSampler.startNote(UInt8(note), withVelocity: UInt8(velocity), onChannel: UInt8(channel))
+        soundfontSampler.startNote(
+            UInt8(clamping: min(127, max(0, note))),
+            withVelocity: UInt8(clamping: min(127, max(0, velocity))),
+            onChannel: UInt8(clamping: channel)
+        )
         result(nil)
     case "stopNote":
         let args = call.arguments as! [String: Any]
@@ -373,7 +383,10 @@ public class FlutterMidiProPlugin: NSObject, FlutterPlugin {
             result(nil)
             return
         }
-        soundfontSampler.stopNote(UInt8(note), onChannel: UInt8(channel))
+        soundfontSampler.stopNote(
+            UInt8(clamping: min(127, max(0, note))),
+            onChannel: UInt8(clamping: channel)
+        )
         result(nil)
     case "pitchBend":
         let args = call.arguments as! [String: Any]
@@ -443,6 +456,7 @@ public class FlutterMidiProPlugin: NSObject, FlutterPlugin {
             for (index, sampler) in samplers.enumerated() {
                 let ch = UInt8(index)
                 sampler.sendController(64, withValue: 0, onChannel: ch)
+                sampler.sendController(123, withValue: 0, onChannel: ch)
                 sampler.sendController(120, withValue: 0, onChannel: ch)
                 sampler.sendPitchBend(8192, onChannel: ch)
             }
@@ -479,6 +493,7 @@ public class FlutterMidiProPlugin: NSObject, FlutterPlugin {
             // Sustain'i kapat (CC 64 -> 0) ve anında sesi kes (All Sound Off, CC 120 -> 0)
             for channel in 0...15 {
                 sampler.sendController(64, withValue: 0, onChannel: UInt8(channel))
+                sampler.sendController(123, withValue: 0, onChannel: UInt8(channel))
                 sampler.sendController(120, withValue: 0, onChannel: UInt8(channel))
             }
         }
@@ -493,7 +508,11 @@ public class FlutterMidiProPlugin: NSObject, FlutterPlugin {
             result(nil)
             return
         }
-        sampler.sendController(UInt8(controller), withValue: UInt8(value), onChannel: UInt8(channel))
+        sampler.sendController(
+            UInt8(clamping: min(127, max(0, controller))),
+            withValue: UInt8(clamping: min(127, max(0, value))),
+            onChannel: UInt8(clamping: channel)
+        )
         result(nil)
     case "unloadSoundfont":
         let args = call.arguments as! [String:Any]

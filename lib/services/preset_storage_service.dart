@@ -1,3 +1,4 @@
+// [atomic:patch_stage_c]
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -267,11 +268,23 @@ class PresetStorageService {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['json', 'txt'],
+      withData: true,
     );
-    if (result == null || result.files.isEmpty || result.files.first.path == null) {
+    if (result == null || result.files.isEmpty) {
       return null; // user cancelled
     }
-    final jsonString = await File(result.files.first.path!).readAsString();
+    final PlatformFile picked = result.files.first;
+    String jsonString;
+    if (picked.bytes != null) {
+      jsonString = utf8.decode(picked.bytes!, allowMalformed: true);
+    } else if (picked.path != null) {
+      jsonString = await File(picked.path!).readAsString();
+    } else {
+      throw const FormatException('Could not read the selected preset file.');
+    }
+    if (jsonString.isNotEmpty && jsonString.codeUnitAt(0) == 0xFEFF) {
+      jsonString = jsonString.substring(1);
+    }
     lastSkippedCount = 0;
     return decodePresets(jsonString, onSkipped: (n) => lastSkippedCount = n);
   }

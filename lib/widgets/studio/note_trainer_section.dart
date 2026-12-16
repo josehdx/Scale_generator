@@ -1,3 +1,4 @@
+// [atomic:patch_stage_c]
 // [atomic:stage2_note_trainer_studio]
 import 'package:flutter/material.dart';
 
@@ -8,6 +9,8 @@ class NoteTrainerSection extends StatelessWidget {
   final int lickLength;
   final ValueChanged<bool> onToggleEnabled;
   final ValueChanged<int> onNoteCountChanged;
+  final ValueChanged<int>? onSliderChanged;
+  final ValueChanged<int>? onSliderChangeEnd;
 
   const NoteTrainerSection({
     super.key,
@@ -17,6 +20,8 @@ class NoteTrainerSection extends StatelessWidget {
     required this.lickLength,
     required this.onToggleEnabled,
     required this.onNoteCountChanged,
+    this.onSliderChanged,
+    this.onSliderChangeEnd,
   });
 
   @override
@@ -72,7 +77,20 @@ class NoteTrainerSection extends StatelessWidget {
                     max: safeTotal > 1 ? safeTotal.toDouble() : 2.0,
                     divisions: safeTotal > 1 ? safeTotal - 1 : null,
                     label: '$safeCount / $safeTotal',
-                    onChanged: safeTotal > 1 ? (v) => onNoteCountChanged(v.round()) : null,
+                    onChanged: safeTotal > 1
+                        ? (v) {
+                            final int next = v.round();
+                            if (next == safeCount) return;
+                            if (onSliderChanged != null) {
+                              onSliderChanged!(next);
+                            } else {
+                              onNoteCountChanged(next);
+                            }
+                          }
+                        : null,
+                    onChangeEnd: (safeTotal > 1 && onSliderChangeEnd != null)
+                        ? (v) => onSliderChangeEnd!(v.round())
+                        : null,
                   ),
                 ),
                 IconButton(

@@ -1,4 +1,7 @@
+// [atomic:patch_stage_c]
+// [atomic:patch_stage_a]
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import '../models/lick_preset.dart';
 import '../models/preset_sanitizer.dart';
 import '../services/preset_storage_service.dart';
@@ -228,39 +231,13 @@ class _SavedPresetsScreenState extends State<SavedPresetsScreen> with AutomaticK
     }
   }
 
-  void _showRenameDialog(BuildContext context, LickPreset preset) {
-    TextEditingController controller = TextEditingController(text: preset.name);
-    showDialog(
+  Future<void> _showRenameDialog(BuildContext context, LickPreset preset) async {
+    final String? newName = await showDialog<String>(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text("Rename Preset"),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            decoration: const InputDecoration(
-              labelText: "Preset Name",
-              border: OutlineInputBorder(),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text("Cancel", style: TextStyle(color: Colors.grey)),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                if (controller.text.trim().isNotEmpty) {
-                  widget.onRenamePreset(preset.id, controller.text.trim());
-                }
-                Navigator.pop(context);
-              },
-              child: const Text("Save"),
-            ),
-          ],
-        );
-      },
+      builder: (_) => _RenamePresetDialog(initialName: preset.name),
     );
+    if (!mounted || newName == null || newName.isEmpty) return;
+    widget.onRenamePreset(preset.id, newName);
   }
 
   Future<void> _updatePresetTempo(LickPreset preset, int newTempo) async {
@@ -269,9 +246,16 @@ class _SavedPresetsScreenState extends State<SavedPresetsScreen> with AutomaticK
     final index = widget.savedPresets.indexWhere((p) => p.id == preset.id);
     if (index != -1) {
       final updated = widget.savedPresets[index].copyWith(tempo: newTempo);
-      setState(() {
-        widget.savedPresets[index] = updated;
-      });
+      widget.savedPresets[index] = updated;
+      if (mounted) {
+        if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) setState(() {});
+          });
+        } else {
+          setState(() {});
+        }
+      }
       await _storageService.savePresets(widget.savedPresets);
       widget.onUpdateTempo?.call(preset.id, newTempo);
     } else {
@@ -701,6 +685,56 @@ class _SavedPresetsScreenState extends State<SavedPresetsScreen> with AutomaticK
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+}
+
+class _RenamePresetDialog extends StatefulWidget {
+  final String initialName;
+  const _RenamePresetDialog({required this.initialName});
+
+  @override
+  State<_RenamePresetDialog> createState() => _RenamePresetDialogState();
+}
+
+class _RenamePresetDialogState extends State<_RenamePresetDialog> {
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.initialName);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final String trimmed = _controller.text.trim();
+    Navigator.of(context).pop(trimmed.isEmpty ? null : trimmed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text("Rename Preset"),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        decoration: const InputDecoration(
+          labelText: "Preset Name",
+          border: OutlineInputBorder(),
+        ),
+        onSubmitted: (_) => _submit(),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text("Cancel", style: TextStyle(color: Colors.grey)),
+        ),
+        ElevatedButton(
+          onPressed: _submit,
+          child: const Text("Save"),
+        ),
+      ],
+    );
   }
 }
 

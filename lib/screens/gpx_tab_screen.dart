@@ -1,3 +1,4 @@
+// [atomic:patch_stage_b]
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -70,9 +71,16 @@ class _GpxTabScreenState extends State<GpxTabScreen> with AutomaticKeepAliveClie
   int _measuresPerLine = 3;
   double _fullTotalMs = 0.0;
 
+  void _handleExternalMidiStop() {
+    if (_isPlaying || _isPaused || _scheduler.isRunning) {
+      _stopPlayback(resetPosition: false);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    _midiService.registerStopListener(_handleExternalMidiStop);
     _scheduler.isAudible = _isTrackAudible;
     _scheduler.onBeat = (int beat) {
       if (mounted) _playingIndexNotifier.value = beat;
@@ -84,6 +92,7 @@ class _GpxTabScreenState extends State<GpxTabScreen> with AutomaticKeepAliveClie
 
   @override
   void dispose() {
+    _midiService.unregisterStopListener(_handleExternalMidiStop);
     _scheduler.dispose();
     _playingIndexNotifier.dispose();
     super.dispose();
@@ -203,6 +212,8 @@ class _GpxTabScreenState extends State<GpxTabScreen> with AutomaticKeepAliveClie
   Future<void> _startPlayback() async {
     final GpScore? score = _score;
     if (score == null || !_isMidiReady || _parsedBeats.isEmpty) return;
+
+    _midiService.stopAllPlayback(except: _handleExternalMidiStop);
 
     // Resume exactly where pause stopped (the scheduler remembers the position).
     if (_isPaused) {

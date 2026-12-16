@@ -1,3 +1,7 @@
+// [atomic:dynamic_fret_label]
+// [atomic:patch_stage_c]
+// [atomic:patch_stage_b]
+// [atomic:patch_stage_a]
 import 'dart:async';
 import 'dart:math';
 
@@ -61,10 +65,10 @@ class TabGeneratorScreen extends StatefulWidget {
 /// it plays cannot change what is heard).
 class _PlayContext {
   final List<List<int>> seq;
-  final List<int> accents;
+  final List<bool> accentFlags;
   final bool isPreview;
   final String? key, scale, tuning;
-  const _PlayContext(this.seq, this.accents, this.isPreview, this.key, this.scale, this.tuning);
+  const _PlayContext(this.seq, this.accentFlags, this.isPreview, this.key, this.scale, this.tuning);
 }
 
 class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBindingObserver {
@@ -223,10 +227,28 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
     return peak == _currentNps ? null : peak;
   }
 
+  final Map<int, Timer> _auditionTimers = {};
+
+  void _handleExternalMidiStop() {
+    if (_isPlaying || _isPreviewPlaying || _scheduler.isRunning) {
+      _stopPlayback();
+    }
+  }
+
+  void _cancelAuditionNotes() {
+    if (_auditionTimers.isEmpty) return;
+    for (final MapEntry<int, Timer> entry in _auditionTimers.entries) {
+      entry.value.cancel();
+      _midiService.stopNote(key: entry.key);
+    }
+    _auditionTimers.clear();
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _midiService.registerStopListener(_handleExternalMidiStop);
     _builder = TabSequenceBuilder(engine: _engine);
     _pageController = PageController(initialPage: _selectedPageIndex);
     _scheduler.onBeat = _onStudioBeat;
@@ -244,7 +266,13 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
+      _cancelAuditionNotes();
+      _midiService.stopAllPlayback();
+    }
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.detached) {
       _storage.flushSession();
     }
   }
@@ -252,6 +280,8 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _midiService.unregisterStopListener(_handleExternalMidiStop);
+    _cancelAuditionNotes();
     _stopPlayback(notify: false); // setState during dispose throws
     _scheduler.dispose();
     _generateDebounce?.cancel();
@@ -437,11 +467,11 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
   Future<void> _saveCurrentLick() async {
     _flushGenerate();
     String? name = await StudioDialogs.showSavePresetDialog(context, "$_selectedKey $_selectedScale Lick");
-    if (name != null) {
-      setState(() => _savedPresets.insert(0, _createPresetObject(name)));
-      await _storage.savePresets(_savedPresets);
-      _showMessage('Saved "$name" to Presets');
-    }
+    if (!mounted || name == null) return;
+    setState(() => _savedPresets.insert(0, _createPresetObject(name)));
+    await _storage.savePresets(_savedPresets);
+    if (!mounted) return;
+    _showMessage('Saved "$name" to Presets');
   }
 
   void _loadPreset(LickPreset raw) {
@@ -453,19 +483,23 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
       _npsParsed = NpsProfile.parse(_customNpsProfile);
       _selectedPathway = p.pathway; _selectedDirection = p.direction;
 
-      if (p.system == "Single String Horizontal") {
-        _singleStringTarget = int.tryParse(p.fragment) ?? 1;
+      if (p.system == StudioSystems.singleString) {
+        _singleStringTarget = (int.tryParse(p.fragment) ?? 1).clamp(1, 6);
       } else if (p.fragment.contains('-')) {
         var parts = p.fragment.split('-');
-        _startString = int.tryParse(parts[0]) ?? 6;
-        _endString = int.tryParse(parts[1]) ?? 1;
+        _startString = (int.tryParse(parts[0].trim()) ?? 6).clamp(1, 6);
+        _endString = (parts.length > 1 ? (int.tryParse(parts[1].trim()) ?? 1) : 1).clamp(1, 6);
+      } else {
+        final bool desc = DirectionRules.startsAscending(p.direction) == false;
+        _startString = desc ? 1 : 6;
+        _endString = desc ? 6 : 1;
       }
 
       if (p.pathway == "Custom Sequence (Indices)") {
         _customSequenceController.text = p.motifString.isNotEmpty ? p.motifString : p.fragment;
         _motifTokens = [];
       } else {
-        _motifTokens = p.motifString.split(',').where((s) => s.isNotEmpty).map((s) => MotifToken(UniqueKey().toString(), s)).toList();
+        _motifTokens = p.motifString.split(',').where((s) => s.trim().isNotEmpty).map((s) => MotifToken(UniqueKey().toString(), s.trim())).toList();
       }
 
       _selectedRhythmPattern = p.rhythm;
@@ -477,6 +511,8 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
       _breakLength = p.breakLength; _endRests = p.endRests;
       _manualTabController.text = p.manualTabString;
 
+      _isTrainerEnabled = false;
+      _trainerNoteCount = 1;
       _selectionStart = -1; _selectionEnd = -1; _tapAnchorIndex = null;
       _lastSyncedLickLength = -1; // the preset's accent is kept as saved (see _syncAccentToLick)
     });
@@ -596,24 +632,19 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
 
     // The builder switches the engine to the preset's tuning itself, so the
     // generated frets always match the tuning that is selected right now.
-    final List<List<int>> fullSequence = _selectedSystem == StudioSystems.manual
-        ? const []
-        : _builder.buildSequenceForPreset(
-            currentState.copyWith(breakInterval: 0, endRests: 0),
-          );
-    final int totalPlayableNotes = fullSequence.length;
-    final bool trainerActive = _isTrainerEnabled &&
-        _selectedSystem != StudioSystems.manual &&
-        totalPlayableNotes > 0;
-    final int clampedTrainerCount =
-        totalPlayableNotes > 0 ? _trainerNoteCount.clamp(1, totalPlayableNotes) : 1;
-
+    final bool trainerRequested =
+        _isTrainerEnabled && _selectedSystem != StudioSystems.manual;
     List<List<int>> sequence = _builder.buildSequenceForPreset(
       currentState,
       selectionStart: _selectionStart,
       selectionEnd: _selectionEnd,
-      maxNotes: trainerActive ? clampedTrainerCount : null,
+      maxNotes: trainerRequested ? max(1, _trainerNoteCount) : null,
     );
+    final int totalPlayableNotes = _selectedSystem == StudioSystems.manual
+        ? 0
+        : _builder.lastFullPlayableCount;
+    final int clampedTrainerCount =
+        totalPlayableNotes > 0 ? _trainerNoteCount.clamp(1, totalPlayableNotes) : 1;
 
     final List<String> npsWarnings = _npsWarningsFor(currentState);
     final String? rhythmWarning = _selectedRhythmPattern == "Custom Pattern"
@@ -641,7 +672,7 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
       _fullSequenceNoteCount = totalPlayableNotes;
       _trainerNoteCount = clampedTrainerCount;
       _currentSequence = sequence;
-      _currentBeats = _builder.sequenceToBeats(sequence);
+      _currentBeats = _builder.sequenceToBeats(sequence, rhythmPattern: _activePattern);
       if (_selectionEnd >= sequence.length || _selectionStart >= sequence.length) {
         _selectionStart = -1;
         _selectionEnd = -1;
@@ -661,18 +692,38 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
   void _changeGuitarSound(int instrumentIndex) async {
     setState(() => _selectedInstrumentIndex = instrumentIndex);
     await _midiService.selectInstrument(instrumentIndex);
+    if (!mounted) return;
     _saveSessionToDisk();
   }
 
   /// Builds the schedule for [seq] between [startIdx] and [endIdx]. Note
   /// lengths come from the rhythm pattern (or a per-note `(8)` / `(Q)` marker in
   /// manual mode); `beatIndex` is the absolute index in [seq].
+  List<bool> _buildAccentFlags(List<List<int>> seq, List<int> accents) {
+    if (seq.isEmpty || accents.isEmpty) return const [];
+    final List<bool> flags = List<bool>.filled(seq.length, false);
+    int playableIdx = 0;
+    for (int i = 0; i < seq.length; i++) {
+      final List<int> note = seq[i];
+      if (note[0] != -1 && note[1] != -1) {
+        flags[i] = accents[playableIdx % accents.length] == 127;
+        playableIdx++;
+      }
+    }
+    return flags;
+  }
+
   GpPlaybackPlan _studioPlan(
     List<List<int>> seq, int startIdx, int endIdx, int tempo,
     List<String> pattern, List<int> accents, Map<int, int> openStrings,
   ) {
     final List<ScheduledMidiEvent> events = [];
     double t = 0.0;
+    int playableIdx = 0;
+    for (int p = 0; p < startIdx && p < seq.length; p++) {
+      if (seq[p][0] != -1 && seq[p][1] != -1) playableIdx++;
+    }
+
     for (int i = startIdx; i <= endIdx; i++) {
       final List<int> note = seq[i];
       final double? perNote = note.length > 2 ? TabSequenceBuilder.durationCodeToBeats(note[2]) : null;
@@ -684,12 +735,14 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
         timeMs: t, type: MidiEventType.marker, channel: 0, data1: 0,
         trackIndex: 0, beatIndex: i, isMainTrack: true, noteId: i,
       ));
-      final int? open = note[0] == -1 ? null : openStrings[note[0]];
+      final int? open = (note[0] == -1 || note[1] == -1) ? null : openStrings[note[0]];
       if (open != null) {
         final int pitch = (open + note[1]).clamp(0, 127);
+        final int velocity = accents[playableIdx % accents.length].clamp(1, 127);
+        playableIdx++;
         events.add(ScheduledMidiEvent(
           timeMs: t, type: MidiEventType.noteOn, channel: 0, data1: pitch,
-          data2: accents[i % accents.length].clamp(1, 127),
+          data2: velocity,
           trackIndex: 0, beatIndex: i, isMainTrack: true, noteId: i,
         ));
         events.add(ScheduledMidiEvent(
@@ -717,6 +770,8 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
     if (seqToPlay.isEmpty) return;
 
     final bool isPreview = presetId != null;
+    _cancelAuditionNotes();
+    _midiService.stopAllPlayback(except: _handleExternalMidiStop);
     _scheduler.stop();
 
     if (overrideInstrument != null && overrideInstrument != _selectedInstrumentIndex) {
@@ -740,7 +795,7 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
 
     final GpPlaybackPlan plan = _studioPlan(seqToPlay, startIdx, endIdx, tempo, pattern.isEmpty ? const ["16th"] : pattern, accents, openStrings);
 
-    _playCtx = _PlayContext(seqToPlay, accents, isPreview, overrideKey, overrideScale, overrideTuning);
+    _playCtx = _PlayContext(seqToPlay, _buildAccentFlags(seqToPlay, accents), isPreview, overrideKey, overrideScale, overrideTuning);
     _playTempo = tempo;
     if (!mounted) return;
     setState(() {
@@ -768,7 +823,7 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
     _activeNoteNotifier.value = {
       'string': note[0], 'fret': note[1], 'isPreview': ctx.isPreview, 'index': i,
       'previewKey': ctx.key, 'previewScale': ctx.scale, 'previewTuning': ctx.tuning,
-      'isAccent': ctx.accents[i % ctx.accents.length] == 127,
+      'isAccent': i < ctx.accentFlags.length && ctx.accentFlags[i],
     };
   }
 
@@ -791,6 +846,7 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
 
   /// [notify] must be false when called from dispose().
   void _stopPlayback({bool notify = true}) {
+    _cancelAuditionNotes();
     _scheduler.stop();
     _activeNoteNotifier.value = null;
     _isPlaying = false;
@@ -803,8 +859,18 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
   void _auditionNote(int pitch) {
     if (!_midiService.isReady || _isPlaying || _isPreviewPlaying) return;
     final int key = pitch.clamp(0, 127).toInt();
+    final Timer? existing = _auditionTimers.remove(key);
+    if (existing != null) {
+      existing.cancel();
+      _midiService.stopNote(key: key);
+    }
     _midiService.playNote(key: key, velocity: 100);
-    Timer(const Duration(milliseconds: 450), () => _midiService.stopNote(key: key));
+    _auditionTimers[key] = Timer(const Duration(milliseconds: 450), () {
+      _auditionTimers.remove(key);
+      if (!_isPlaying && !_isPreviewPlaying) {
+        _midiService.stopNote(key: key);
+      }
+    });
   }
 
   /// iPad share sheets are popovers and need an anchor rectangle.
@@ -912,7 +978,7 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
 
   void _showManualDeleteMenu() async {
     final result = await StudioDialogs.showManualDeleteMenu(context, hasSelection: _selectionStart != -1 && _selectionEnd != -1);
-    if (result == null) return;
+    if (!mounted || result == null) return;
 
     final String before = _manualTabController.text;
     final List<String> tokens = TabSequenceBuilder.manualTokens(before);
@@ -1036,11 +1102,11 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
             child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              ChoiceChip(label: const Text("Main Studio"), selected: _selectedPageIndex == 0, onSelected: (s) { if (s) { _stopPlayback(); _pageController.animateToPage(0, duration: const Duration(milliseconds: 300), curve: Curves.easeInOut); } }),
+              ChoiceChip(label: const Text("Main Studio"), selected: _selectedPageIndex == 0, onSelected: (s) { if (s) { _midiService.stopAllPlayback(); _pageController.animateToPage(0, duration: const Duration(milliseconds: 300), curve: Curves.easeInOut); } }),
               const SizedBox(width: 16),
-              ChoiceChip(label: const Text("Saved Presets"), selected: _selectedPageIndex == 1, onSelected: (s) { if (s) { _stopPlayback(); _pageController.animateToPage(1, duration: const Duration(milliseconds: 300), curve: Curves.easeInOut); } }),
+              ChoiceChip(label: const Text("Saved Presets"), selected: _selectedPageIndex == 1, onSelected: (s) { if (s) { _midiService.stopAllPlayback(); _pageController.animateToPage(1, duration: const Duration(milliseconds: 300), curve: Curves.easeInOut); } }),
               const SizedBox(width: 16),
-              ChoiceChip(label: const Text("GP Viewer"), selected: _selectedPageIndex == 2, onSelected: (s) { if (s) { _stopPlayback(); _pageController.animateToPage(2, duration: const Duration(milliseconds: 300), curve: Curves.easeInOut); } }),
+              ChoiceChip(label: const Text("GP Viewer"), selected: _selectedPageIndex == 2, onSelected: (s) { if (s) { _midiService.stopAllPlayback(); _pageController.animateToPage(2, duration: const Duration(milliseconds: 300), curve: Curves.easeInOut); } }),
             ],
           ),
           ),
@@ -1055,6 +1121,7 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
           setState(() => _selectedPageIndex = index);
           if (index != 0 && _isPlaying) _stopPlayback();
           if (index == 2 && _isPreviewPlaying) _stopPlayback();
+          if (index != 2) _midiService.stopAllPlayback(except: _handleExternalMidiStop);
         },
         children: [
           KeepAliveWrapper(
@@ -1117,6 +1184,7 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
                             selectedScale: _selectedScale, availableScales: _engine.scaleFormulas.keys.toList(), selectedTuning: _selectedTuning, availableTunings: _engine.tunings.keys.toList(),
                             selectedSystem: _selectedSystem, availableSystems: _systems, singleStringTarget: _singleStringTarget, startString: _startString,
                             endString: _endString, startFret: _startFret,
+                            isDescending: DirectionRules.startsAscending(_selectedDirection) == false,
                             npsParsed: _npsParsed, npsWarnings: _npsWarnings,
                             onCursorLeft: () => _moveCursor(-1),
                             onCursorRight: () => _moveCursor(1),
@@ -1231,6 +1299,7 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
                                 if (wasPlaying) _playLick();
                               },
                               onNoteCountChanged: (count) {
+                                if (count == _trainerNoteCount) return;
                                 final bool wasPlaying = _isPlaying;
                                 setState(() {
                                   _trainerNoteCount = count;
@@ -1240,6 +1309,19 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
                                 });
                                 _generateTab();
                                 if (wasPlaying) _playLick();
+                              },
+                              onSliderChanged: (count) {
+                                if (count == _trainerNoteCount) return;
+                                setState(() {
+                                  _trainerNoteCount = count;
+                                  _selectionStart = -1;
+                                  _selectionEnd = -1;
+                                  _tapAnchorIndex = null;
+                                });
+                                _generateTab(stopPlayback: false);
+                              },
+                              onSliderChangeEnd: (_) {
+                                if (_isPlaying) _playLick();
                               },
                             ),
                           ),
@@ -1288,9 +1370,22 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
                 await _storage.savePresets(_savedPresets);
               }
             },
+            storageService: _storage,
+            onUpdateTempo: (id, newTempo) {
+              if (_isPreviewPlaying && _previewPresetId == id && _playTempo > 0) {
+                _scheduler.speed = newTempo / _playTempo;
+              }
+            },
             onExportPresets: (list) => _storage.exportPresets(list, sharePositionOrigin: _shareOrigin()),
             onExportGp: _exportPresetAsGp,
-            onReorderPresets: (o, n) async { setState(() { if(n>o)n--; _savedPresets.insert(n, _savedPresets.removeAt(o)); }); await _storage.savePresets(_savedPresets); },
+            onReorderPresets: (o, n) async {
+              if (o < 0 || o >= _savedPresets.length) return;
+              setState(() {
+                final LickPreset moved = _savedPresets.removeAt(o);
+                _savedPresets.insert(n.clamp(0, _savedPresets.length), moved);
+              });
+              await _storage.savePresets(_savedPresets);
+            },
             onImport: _importPresets
           ),
           const GpxTabScreen(),

@@ -1,43 +1,14 @@
+// [atomic:patch_stage_c]
 import 'package:flutter/material.dart';
 
 /// Extracted dialogs and bottom sheets for the studio screen.
 class StudioDialogs {
   
   /// Shows the "Save Preset" dialog and returns the user-entered name, or null.
-  static Future<String?> showSavePresetDialog(BuildContext context, String initialName) async {
-    TextEditingController nameController = TextEditingController(text: initialName);
+  static Future<String?> showSavePresetDialog(BuildContext context, String initialName) {
     return showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.grey.shade900,
-        title: const Text('Save Lick Preset', style: TextStyle(color: Colors.white)),
-        content: TextField(
-          controller: nameController,
-          style: const TextStyle(color: Colors.white),
-          decoration: const InputDecoration(
-            labelText: 'Preset Name',
-            labelStyle: TextStyle(color: Colors.grey),
-            enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.grey)),
-            focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.blueAccent)),
-          ),
-          autofocus: true,
-        ),
-        actions: [
-          TextButton(
-            child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
-            onPressed: () => Navigator.of(ctx).pop(),
-          ),
-          ElevatedButton(
-            child: const Text('Save'),
-            onPressed: () {
-              String name = nameController.text.trim();
-              if (name.isNotEmpty) {
-                Navigator.of(ctx).pop(name);
-              }
-            },
-          ),
-        ],
-      ),
+      builder: (_) => _SavePresetDialog(initialName: initialName),
     );
   }
 
@@ -81,6 +52,62 @@ class StudioDialogs {
           ),
         );
       },
+    );
+  }
+}
+
+class _SavePresetDialog extends StatefulWidget {
+  final String initialName;
+  const _SavePresetDialog({required this.initialName});
+
+  @override
+  State<_SavePresetDialog> createState() => _SavePresetDialogState();
+}
+
+class _SavePresetDialogState extends State<_SavePresetDialog> {
+  late final TextEditingController _nameController =
+      TextEditingController(text: widget.initialName);
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final String name = _nameController.text.trim();
+    if (name.isNotEmpty) {
+      Navigator.of(context).pop(name);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: Colors.grey.shade900,
+      title: const Text('Save Lick Preset', style: TextStyle(color: Colors.white)),
+      content: TextField(
+        controller: _nameController,
+        style: const TextStyle(color: Colors.white),
+        decoration: const InputDecoration(
+          labelText: 'Preset Name',
+          labelStyle: TextStyle(color: Colors.grey),
+          enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.grey)),
+          focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.blueAccent)),
+        ),
+        autofocus: true,
+        onSubmitted: (_) => _submit(),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+        ),
+        ElevatedButton(
+          onPressed: _submit,
+          child: const Text('Save'),
+        ),
+      ],
     );
   }
 }

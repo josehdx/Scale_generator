@@ -1,3 +1,5 @@
+// [atomic:patch_stage_c]
+// [atomic:final_repair_c_and_d]
 import 'dart:convert';
 import 'dart:io';
 
@@ -10,6 +12,9 @@ class RecentFilesService {
   static const String _key = 'recent_gp_files';
   static const int _maxEntries = 10;
 
+  static String _baseName(String name) =>
+      name.split(RegExp(r'[/\\]')).last.trim();
+
   static Future<List<Map<String, String>>> load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -21,7 +26,10 @@ class RecentFilesService {
           for (final dynamic e in decoded) {
             // one malformed entry must not hide the others
             if (e is Map && e['name'] is String) {
-              out.add({'name': e['name'] as String, 'path': (e['path'] as String?) ?? ''});
+              out.add({
+                'name': e['name'] as String,
+                'path': (e['path'] as String?) ?? '',
+              });
             }
           }
           return out;
@@ -39,12 +47,17 @@ class RecentFilesService {
   /// documents directory first and the stored path is only a fallback.
   /// Returns null when the file is gone.
   static Future<String?> resolve(String name, String storedPath) async {
-    try {
-      final docs = await getApplicationDocumentsDirectory();
-      final String current = '${docs.path}/$name';
-      if (await File(current).exists()) return current;
-    } catch (_) {}
-    if (storedPath.isNotEmpty && await File(storedPath).exists()) return storedPath;
+    final String safeName = _baseName(name);
+    if (safeName.isNotEmpty) {
+      try {
+        final docs = await getApplicationDocumentsDirectory();
+        final String current = '${docs.path}/$safeName';
+        if (await File(current).exists()) return current;
+      } catch (_) {}
+    }
+    if (storedPath.isNotEmpty && await File(storedPath).exists()) {
+      return storedPath;
+    }
     return null;
   }
 
@@ -53,10 +66,12 @@ class RecentFilesService {
     String name,
     String path,
   ) async {
+    final String cleaned = _baseName(name);
+    final String safeName = cleaned.isEmpty ? name : cleaned;
     final updated = List<Map<String, String>>.from(current);
     // identify entries by name: the path part may differ between app containers
-    updated.removeWhere((e) => e['name'] == name);
-    updated.insert(0, {'name': name, 'path': path});
+    updated.removeWhere((e) => e['name'] == safeName || e['name'] == name);
+    updated.insert(0, {'name': safeName, 'path': path});
     if (updated.length > _maxEntries) {
       updated.removeRange(_maxEntries, updated.length);
     }

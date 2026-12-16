@@ -1,3 +1,4 @@
+// [atomic:dynamic_fret_label]
 import 'package:flutter/material.dart';
 import '../../models/param_ranges.dart';
 import '../../models/studio_systems.dart';
@@ -20,6 +21,7 @@ class TheorySection extends StatelessWidget {
   final int startString;
   final int endString;
   final int startFret;
+  final bool isDescending;
   
   /// Parsed NPS text (counts + error) and the run's fit warnings. The strings
   /// are numbered 1 (high e) to 6 (low E), the same order as the text.
@@ -59,6 +61,7 @@ class TheorySection extends StatelessWidget {
     required this.startString,
     required this.endString,
     required this.startFret,
+    this.isDescending = false,
     required this.npsParsed,
     required this.npsWarnings,
     required this.onCursorLeft,
@@ -250,7 +253,9 @@ class TheorySection extends StatelessWidget {
             padding: const EdgeInsets.only(top: 8.0),
             child: Row(
               children: [
-                Text("Start Fret: $startFret"),
+                Text(
+                  "${(isDescending || (selectedSystem != StudioSystems.singleString && startString < endString)) ? 'Lowest Fret' : 'Start Fret'}: $startFret",
+                ),
                 Expanded(
                   child: Slider(
                     value: ParamRanges.startFret.clamp(startFret).toDouble(),

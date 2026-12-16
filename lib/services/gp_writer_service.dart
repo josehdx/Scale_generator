@@ -1,3 +1,4 @@
+// [atomic:patch_stage_a]
 import 'dart:convert';
 
 import 'package:archive/archive.dart';
@@ -64,7 +65,9 @@ class GpWriterService {
 
     final List<String> pattern = builder.parsePatternString(preset.rhythm, customRhythmOverride: preset.customRhythmString);
     final List<String> noteNames = [
-      for (int i = 0; i < sequence.length; i++) (pattern.isEmpty ? '16th' : pattern[i % pattern.length]),
+      for (int i = 0; i < sequence.length; i++)
+        _perNoteRhythmName(sequence[i]) ??
+            (pattern.isEmpty ? '16th' : pattern[i % pattern.length]),
     ];
 
     final int? autoNotes = preset.system == 'Manual Entry' ? null : builder.autoBarNotes(preset);
@@ -146,7 +149,8 @@ class GpWriterService {
     }
 
     final List<int> pitches = [for (int s = 6; s >= 1; s--) engine.openStrings[s] ?? 0];
-    final String safeTitle = preset.name.trim().isEmpty ? 'Untitled Lick' : preset.name.trim();
+    final String rawTitle = preset.name.trim().isEmpty ? 'Untitled Lick' : preset.name.trim();
+    final String safeTitle = rawTitle.replaceAll(']]>', ']]]]><![CDATA[>');
 
     return '<?xml version="1.0" encoding="utf-8"?><GPIF>'
         '<Score><Title><![CDATA[$safeTitle]]></Title>'
@@ -177,6 +181,13 @@ class GpWriterService {
   /// denominator (4) that is exact, e.g. 7.0 -> "7/4", 1.5 -> "3/8". All note
   /// values this writer uses (down to a 32nd) are exact at denominator 32, so
   /// this always finds a match and never needs to round away real notes.
+  static String? _perNoteRhythmName(List<int> note) {
+    if (note.length <= 2) return null;
+    if (note[2] == 1) return '8th';
+    if (note[2] == 2) return 'Quarter';
+    return null;
+  }
+
   static String _timeSigFor(double quarters) {
     for (final int den in [4, 8, 16, 32]) {
       final double numerator = quarters * (den / 4);

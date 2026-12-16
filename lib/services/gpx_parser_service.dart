@@ -1,3 +1,4 @@
+// [atomic:patch_stage_c]
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
@@ -86,7 +87,9 @@ class GpxParserService {
     );
     if (result == null || result.files.isEmpty) return null;
     final file = result.files.single;
-    final String lower = file.name.toLowerCase();
+    final String cleanBase = file.name.split(RegExp(r'[/\\]')).last.trim();
+    final String safeFileName = cleanBase.isEmpty ? 'imported.gp' : cleanBase;
+    final String lower = safeFileName.toLowerCase();
     if (!lower.endsWith('.gp') && !lower.endsWith('.gpx')) {
       throw const GpParseException('Please select a Guitar Pro 7/8 file (.gp).');
     }
@@ -97,8 +100,8 @@ class GpxParserService {
     if (bytes == null) throw const GpParseException('Could not read the selected file.');
 
     final docsDir = await getApplicationDocumentsDirectory();
-    final String persistentPath = '${docsDir.path}/${file.name}';
-    final score = await _parseInIsolate(file.name, persistentPath, bytes);
+    final String persistentPath = '${docsDir.path}/$safeFileName';
+    final score = await _parseInIsolate(safeFileName, persistentPath, bytes);
     await File(persistentPath).writeAsBytes(bytes, flush: true);
     return score;
   }

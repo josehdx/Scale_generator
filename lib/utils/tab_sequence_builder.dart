@@ -1,3 +1,5 @@
+// [atomic:patch_stage_c]
+// [atomic:patch_stage_a]
 import 'dart:math';
 import '../models/gp_beat.dart';
 import '../models/gp_note.dart';
@@ -127,9 +129,17 @@ class TabSequenceBuilder {
     return sequence;
   }
 
-  List<GpBeat> sequenceToBeats(List<List<int>> sequence, {double defaultDuration = 0.25}) {
-    return sequence.map((note) {
-      final double dur = (note.length > 2 ? durationCodeToBeats(note[2]) : null) ?? defaultDuration;
+  List<GpBeat> sequenceToBeats(
+    List<List<int>> sequence, {
+    double defaultDuration = 0.25,
+    List<String>? rhythmPattern,
+  }) {
+    return List<GpBeat>.generate(sequence.length, (int i) {
+      final List<int> note = sequence[i];
+      final double patternDur = (rhythmPattern != null && rhythmPattern.isNotEmpty)
+          ? _beatsOf(rhythmPattern[i % rhythmPattern.length])
+          : defaultDuration;
+      final double dur = (note.length > 2 ? durationCodeToBeats(note[2]) : null) ?? patternDur;
       if (note[0] == -1 || note[1] == -1) {
         return GpBeat.rest(duration: dur);
       }
@@ -137,7 +147,7 @@ class TabSequenceBuilder {
         GpNote(stringNum: note[0], fretNum: note[1], duration: dur),
         duration: dur,
       );
-    }).toList();
+    });
   }
 
   List<List<int>> _applyPatternMultiplier(List<List<int>> sequence, LickPreset preset) {
@@ -196,6 +206,10 @@ class TabSequenceBuilder {
   /// Number of notes the last built run offered to "Custom Sequence (Indices)"
   /// (indices outside 1..this are skipped). 0 for manual entry / motif builder.
   int lastBaseNoteCount = 0;
+
+  /// Full playable note count of the last scale-based run (after X Pattern
+  /// multiplier, before Note-by-Note Trainer maxNotes slicing, breaks or rests).
+  int lastFullPlayableCount = 0;
 
   /// What the motif builder has to work with for [preset]: the largest number
   /// of notes on any string in the range (the size of the note palette) and,
@@ -275,6 +289,7 @@ class TabSequenceBuilder {
     // inside the fretboard widget's build(), i.e. AFTER the tab was generated.
     engine.setTuning(preset.tuning);
     lastBaseNoteCount = 0;
+    lastFullPlayableCount = 0;
 
     if (preset.system == "Manual Entry") {
       List<List<int>> base = parseManualTab(preset.manualTabString);
@@ -307,7 +322,8 @@ class TabSequenceBuilder {
 
     Map<int, List<int>> boxDict;
     if (preset.system == "Single String Horizontal") {
-      boxDict = engine.getScaleNotesSingleString(preset.key, preset.scale, preset.startFret, int.tryParse(preset.fragment) ?? 1);
+      final int safeTarget = (int.tryParse(preset.fragment) ?? 1).clamp(1, 6);
+      boxDict = engine.getScaleNotesSingleString(preset.key, preset.scale, preset.startFret, safeTarget);
     } else if (preset.system == "3-Note-Per-String (3NPS)") {
       boxDict = engine.getScaleNotes3NPS(preset.key, preset.scale, preset.startFret, targetStrings.isEmpty ? [1, 2, 3, 4, 5, 6] : targetStrings);
     } else if (preset.system == "Custom Notes-Per-String") {
@@ -325,16 +341,12 @@ class TabSequenceBuilder {
     if (preset.system == "Single String Horizontal") {
       final int target = (int.tryParse(preset.fragment) ?? 1).clamp(1, 6);
       final List<List<int>> base = engine.flattenBoxDict(boxDict, target, target);
-        lastBaseNoteCount = base.length;
+      lastBaseNoteCount = base.length;
       final bool descending = preset.direction == "Descend -> Ascend" || preset.direction == "One-Way (Descend)";
 
-      List<List<int>> motif = [];
       if (preset.pathway == "Custom Motif Builder") {
-        // The motif builder handles the direction itself.
-        motif = engine.buildSingleStringMotif(boxDict, preset.motifString, target, preset.direction);
-      }
-      if (motif.isNotEmpty) {
-        currentSequence = motif;
+        // The motif builder handles the direction itself; an empty/unplayable motif stays empty.
+        currentSequence = engine.buildSingleStringMotif(boxDict, preset.motifString, target, preset.direction);
       } else {
         List<List<int>> patternNotes;
         if (preset.pathway == "Custom Sequence (Indices)") {
@@ -348,7 +360,12 @@ class TabSequenceBuilder {
         } else {
           patternNotes = base;
         }
-        currentSequence = descending ? patternNotes.reversed.toList() : patternNotes;
+        final List<List<int>> oriented = descending ? patternNotes.reversed.toList() : patternNotes;
+        if (preset.direction.startsWith("One-Way")) {
+          currentSequence = oriented;
+        } else {
+          currentSequence = oriented.isEmpty ? [] : [...oriented, ...oriented.reversed.skip(1)];
+        }
       }
     } else {
       List<List<int>> patternNotes;
@@ -396,6 +413,7 @@ class TabSequenceBuilder {
 
     if (currentSequence.isNotEmpty) {
       currentSequence = _applyPatternMultiplier(currentSequence, preset);
+      lastFullPlayableCount = currentSequence.length;
 
       if (maxNotes != null && maxNotes > 0 && maxNotes < currentSequence.length) {
         currentSequence = currentSequence.sublist(0, maxNotes);

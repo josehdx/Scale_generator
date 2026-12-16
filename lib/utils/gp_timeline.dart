@@ -1,3 +1,4 @@
+// [atomic:patch_stage_a]
 import 'dart:math';
 
 import '../models/gp_beat.dart';
@@ -427,7 +428,8 @@ class GpPlaybackPlanner {
     final List<GpTrack> tracks = score.tracks;
     if (bars.isEmpty || tracks.isEmpty) return const GpPlaybackPlan([], 0, 0);
 
-    final GpTrack main = tracks[mainTrack];
+    final int safeMainTrack = mainTrack.clamp(0, tracks.length - 1);
+    final GpTrack main = tracks[safeMainTrack];
     final bool isRange = fromBeat >= 0 && toBeat >= fromBeat;
     final List<int> order = isRange || score.playOrder.isEmpty
         ? List<int>.generate(bars.length, (i) => i)
@@ -442,7 +444,7 @@ class GpPlaybackPlanner {
         grid: grid,
         trackIndex: t,
         channel: channels[t],
-        isMainTrack: t == mainTrack,
+        isMainTrack: t == safeMainTrack,
       ));
     }
     all.sort();

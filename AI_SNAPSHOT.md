@@ -4,13 +4,14 @@
 
 - **Repository:** `Scale_generator`
 - **Detected Stack:** `Flutter / Dart` (`flutter`)
-- **Tracked/Text Files Scanned:** `313` files (64327.6 KB excluding build/cache/binary/secrets)
-- **Top File Types:** `.dart` (77), `(no ext)` (25), `.swift` (25), `.xcconfig` (18), `.json` (18), `.xml` (15), `.plist` (14), `.h` (10)
+- **Tracked/Text Files Scanned:** `414` files (65558.7 KB excluding build/cache/binary/secrets)
+- **Top File Types:** `.dart` (78), `.json` (51), `(no ext)` (41), `.txt` (26), `.swift` (25), `.xcconfig` (18), `.xml` (15), `.plist` (14)
 
 ## Git Status, Recent Commits & Redacted Env
 ```
 
 -- git log -n 8 --oneline --
+7a4c916 sync
 6b39cfa sync
 6019647 sync
 b972ae3 last fix
@@ -18,7 +19,6 @@ c737d1f tab_sting_fix
 d3003a2 graddle update
 726ae2b updates
 604c388 UI_improvements
-19c5995 post_audit
 ```
 
 ## Project File Tree (Filtered)
@@ -27,7 +27,7 @@ d3003a2 graddle update
   .gitignore                                                        703 bytes
   .metadata                                                        1706 bytes
   README.md                                                         635 bytes
-  analysis_options.yaml                                            1546 bytes
+  analysis_options.yaml                                            1575 bytes
   benchmark.gp                                                    17615 bytes
   benchmark.mid                                                   11831 bytes
   convert_midi.py                                                  2452 bytes
@@ -39,7 +39,9 @@ d3003a2 graddle update
   android/.gitignore                                                253 bytes
   android/build.gradle.kts                                         1093 bytes
   android/gradle.properties                                         300 bytes
-  android/local.properties                                           91 bytes
+  android/gradlew                                                  4971 bytes
+  android/gradlew.bat                                              2404 bytes
+  android/local.properties                                          117 bytes
   android/settings.gradle.kts                                       770 bytes
   android/app/build.gradle.kts                                     1730 bytes
   android/app/src/debug/AndroidManifest.xml                         378 bytes
@@ -51,6 +53,7 @@ d3003a2 graddle update
   android/app/src/main/res/values/styles.xml                        996 bytes
   android/app/src/main/res/values-night/styles.xml                  995 bytes
   android/app/src/profile/AndroidManifest.xml                       378 bytes
+  android/gradle/wrapper/gradle-wrapper.jar                       53636 bytes
   android/gradle/wrapper/gradle-wrapper.properties                  202 bytes
   assets/guitar.sf2                                            32319396 bytes
   bin/audit_midi.dart                                             11760 bytes
@@ -103,41 +106,41 @@ d3003a2 graddle update
   lib/models/motif_token.dart                                        99 bytes
   lib/models/param_ranges.dart                                     1279 bytes
   lib/models/preset_migrations.dart                                1932 bytes
-  lib/models/preset_sanitizer.dart                                 6919 bytes
+  lib/models/preset_sanitizer.dart                                 7004 bytes
   lib/models/studio_systems.dart                                   1522 bytes
-  lib/screens/gpx_tab_screen.dart                                 20071 bytes
-  lib/screens/saved_presets_screen.dart                           35192 bytes
-  lib/screens/tab_generator_screen.dart                           59759 bytes
-  lib/services/gp_writer_service.dart                              8993 bytes
-  lib/services/gpx_parser_service.dart                            33514 bytes
-  lib/services/midi_service.dart                                   3881 bytes
-  lib/services/playback_scheduler.dart                            11000 bytes
-  lib/services/preset_storage_service.dart                        11488 bytes
-  lib/services/recent_files_service.dart                           2754 bytes
+  lib/screens/gpx_tab_screen.dart                                 20443 bytes
+  lib/screens/saved_presets_screen.dart                           36102 bytes
+  lib/screens/tab_generator_screen.dart                           63548 bytes
+  lib/services/gp_writer_service.dart                              9340 bytes
+  lib/services/gpx_parser_service.dart                            33702 bytes
+  lib/services/midi_service.dart                                   4996 bytes
+  lib/services/playback_scheduler.dart                            11269 bytes
+  lib/services/preset_storage_service.dart                        11918 bytes
+  lib/services/recent_files_service.dart                           3198 bytes
   lib/utils/direction_rules.dart                                   2230 bytes
   lib/utils/field_validators.dart                                  2583 bytes
-  lib/utils/gp_timeline.dart                                      16307 bytes
+  lib/utils/gp_timeline.dart                                      16410 bytes
   lib/utils/lick_length.dart                                       2303 bytes
   lib/utils/midi_comparator.dart                                   3817 bytes
   lib/utils/nps_profile.dart                                       2666 bytes
   lib/utils/pitch_curve.dart                                       4157 bytes
   lib/utils/play_order.dart                                        3252 bytes
-  lib/utils/tab_sequence_builder.dart                             20058 bytes
+  lib/utils/tab_sequence_builder.dart                             20892 bytes
   lib/utils/time_signature.dart                                    1094 bytes
-  lib/widgets/interactive_fretboard.dart                           7789 bytes
-  lib/widgets/interactive_tab_display.dart                        27123 bytes
-  lib/widgets/playback_control_bar.dart                           23599 bytes
+  lib/widgets/interactive_fretboard.dart                           7906 bytes
+  lib/widgets/interactive_tab_display.dart                        28046 bytes
+  lib/widgets/playback_control_bar.dart                           23020 bytes
   lib/widgets/gpx_viewer/gpx_recent_files_view.dart                2469 bytes
   lib/widgets/gpx_viewer/gpx_seek_bar.dart                         3765 bytes
   lib/widgets/gpx_viewer/gpx_track_menu.dart                       7603 bytes
   lib/widgets/studio/formatting_section.dart                       9340 bytes
-  lib/widgets/studio/note_trainer_section.dart                     4730 bytes
+  lib/widgets/studio/note_trainer_section.dart                     5469 bytes
   lib/widgets/studio/nps_editor.dart                               4232 bytes
   lib/widgets/studio/pathways_section.dart                         8892 bytes
   lib/widgets/studio/studio_components.dart                       16039 bytes
-  lib/widgets/studio/studio_dialogs.dart                           3580 bytes
-  lib/widgets/studio/tab_output_section.dart                       4656 bytes
-  lib/widgets/studio/theory_section.dart                          10952 bytes
+  lib/widgets/studio/studio_dialogs.dart                           4087 bytes
+  lib/widgets/studio/tab_output_section.dart                       5024 bytes
+  lib/widgets/studio/theory_section.dart                          11193 bytes
   linux/.gitignore                                                   18 bytes
   linux/CMakeLists.txt                                             4765 bytes
   linux/flutter/CMakeLists.txt                                     2815 bytes
@@ -191,92 +194,89 @@ d3003a2 graddle update
   packages/flutter_midi_pro/android/gradlew                        8763 bytes
   packages/flutter_midi_pro/android/gradlew.bat                    2966 bytes
   packages/flutter_midi_pro/android/settings.gradle                  38 bytes
-  packages/flutter_midi_pro/android/gradle/wrapper/gradle-wrapper.jar    43583 bytes
-  packages/flutter_midi_pro/android/gradle/wrapper/gradle-wrapper.properties      283 bytes
-  packages/flutter_midi_pro/android/src/main/AndroidManifest.xml      132 bytes
-  packages/flutter_midi_pro/android/src/main/cpp/CMakeLists.txt     4748 bytes
-  packages/flutter_midi_pro/android/src/main/cpp/native-lib.cpp    36539 bytes
-  packages/flutter_midi_pro/android/src/main/kotlin/com/melihhakanpektas/flutter_midi_pro/FlutterMidiProPlugin.kt    19315 bytes
-  packages/flutter_midi_pro/example/.gitignore                      703 bytes
-  packages/flutter_midi_pro/example/.metadata                      1262 bytes
-  packages/flutter_midi_pro/example/README.md                        34 bytes
-  packages/flutter_midi_pro/example/analysis_options.yaml           125 bytes
-  packages/flutter_midi_pro/example/pubspec.yaml                    708 bytes
-  packages/flutter_midi_pro/example/android/.gitignore              253 bytes
-  packages/flutter_midi_pro/example/android/build.gradle.kts        515 bytes
-  packages/flutter_midi_pro/example/android/gradle.properties       166 bytes
-  packages/flutter_midi_pro/example/android/settings.gradle.kts      771 bytes
-  packages/flutter_midi_pro/example/android/app/build.gradle.kts     1394 bytes
-  packages/flutter_midi_pro/example/android/app/src/debug/AndroidManifest.xml      378 bytes
-  packages/flutter_midi_pro/example/android/app/src/main/AndroidManifest.xml     2026 bytes
-  packages/flutter_midi_pro/example/android/app/src/main/kotlin/com/melihhakanpektas/flutter_midi_pro_example/MainActivity.kt      147 bytes
-  packages/flutter_midi_pro/example/android/app/src/main/res/drawable/launch_background.xml      434 bytes
-  packages/flutter_midi_pro/example/android/app/src/main/res/drawable-v21/launch_background.xml      438 bytes
-  packages/flutter_midi_pro/example/android/app/src/main/res/values/styles.xml      996 bytes
-  packages/flutter_midi_pro/example/android/app/src/main/res/values-night/styles.xml      995 bytes
-  packages/flutter_midi_pro/example/android/app/src/profile/AndroidManifest.xml      378 bytes
-  packages/flutter_midi_pro/example/android/gradle/wrapper/gradle-wrapper.properties      201 bytes
-  packages/flutter_midi_pro/example/assets/SalC5Light2.sf2     25265244 bytes
-  packages/flutter_midi_pro/example/assets/TimGM6mb.sf2         5969788 bytes
-  packages/flutter_midi_pro/example/ios/.gitignore                  569 bytes
-  packages/flutter_midi_pro/example/ios/Podfile                    1391 bytes
-  packages/flutter_midi_pro/example/ios/Flutter/AppFrameworkInfo.plist      774 bytes
-  packages/flutter_midi_pro/example/ios/Flutter/Debug.xcconfig      107 bytes
-  packages/flutter_midi_pro/example/ios/Flutter/Release.xcconfig      109 bytes
-  packages/flutter_midi_pro/example/ios/Runner/AppDelegate.swift      391 bytes
-  packages/flutter_midi_pro/example/ios/Runner/Info.plist          1641 bytes
-  packages/flutter_midi_pro/example/ios/Runner/Runner-Bridging-Header.h       38 bytes
-  packages/flutter_midi_pro/example/ios/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json     2519 bytes
-  packages/flutter_midi_pro/example/ios/Runner/Assets.xcassets/LaunchImage.imageset/Contents.json      391 bytes
-  packages/flutter_midi_pro/example/ios/Runner/Assets.xcassets/LaunchImage.imageset/README.md      336 bytes
-  packages/flutter_midi_pro/example/ios/Runner/Base.lproj/LaunchScreen.storyboard     2377 bytes
-  packages/flutter_midi_pro/example/ios/Runner/Base.lproj/Main.storyboard     1605 bytes
-  packages/flutter_midi_pro/example/ios/Runner.xcodeproj/project.pbxproj    30636 bytes
-  packages/flutter_midi_pro/example/ios/Runner.xcodeproj/project.xcworkspace/contents.xcworkspacedata      135 bytes
-  packages/flutter_midi_pro/example/ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist      238 bytes
-  packages/flutter_midi_pro/example/ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/WorkspaceSettings.xcsettings      226 bytes
-  packages/flutter_midi_pro/example/ios/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme     3833 bytes
-  packages/flutter_midi_pro/example/ios/Runner.xcworkspace/contents.xcworkspacedata      224 bytes
-  packages/flutter_midi_pro/example/ios/Runner.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist      238 bytes
-  packages/flutter_midi_pro/example/ios/Runner.xcworkspace/xcshareddata/WorkspaceSettings.xcsettings      226 bytes
-  packages/flutter_midi_pro/example/ios/RunnerTests/RunnerTests.swift      285 bytes
-  packages/flutter_midi_pro/example/lib/main.dart                 53890 bytes
-  packages/flutter_midi_pro/example/macos/.gitignore                 89 bytes
-  packages/flutter_midi_pro/example/macos/Podfile                  1366 bytes
-  packages/flutter_midi_pro/example/macos/Flutter/Flutter-Debug.xcconfig      125 bytes
-  packages/flutter_midi_pro/example/macos/Flutter/Flutter-Release.xcconfig      127 bytes
-  packages/flutter_midi_pro/example/macos/Flutter/GeneratedPluginRegistrant.swift      385 bytes
-  packages/flutter_midi_pro/example/macos/Runner/AppDelegate.swift      311 bytes
-  packages/flutter_midi_pro/example/macos/Runner/DebugProfile.entitlements      348 bytes
-  packages/flutter_midi_pro/example/macos/Runner/Info.plist        1060 bytes
-  packages/flutter_midi_pro/example/macos/Runner/MainFlutterWindow.swift      388 bytes
-  packages/flutter_midi_pro/example/macos/Runner/Release.entitlements      240 bytes
-  packages/flutter_midi_pro/example/macos/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json     1291 bytes
-  packages/flutter_midi_pro/example/macos/Runner/Base.lproj/MainMenu.xib    23729 bytes
-  packages/flutter_midi_pro/example/macos/Runner/Configs/AppInfo.xcconfig      619 bytes
-  packages/flutter_midi_pro/example/macos/Runner/Configs/Debug.xcconfig       77 bytes
-  packages/flutter_midi_pro/example/macos/Runner/Configs/Release.xcconfig       79 bytes
-  packages/flutter_midi_pro/example/macos/Runner/Configs/Warnings.xcconfig      580 bytes
-  packages/flutter_midi_pro/example/macos/Runner.xcodeproj/project.pbxproj    26373 bytes
-  packages/flutter_midi_pro/example/macos/Runner.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist      238 bytes
-  packages/flutter_midi_pro/example/macos/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme     3687 bytes
-  packages/flutter_midi_pro/example/macos/Runner.xcworkspace/contents.xcworkspacedata      152 bytes
-  packages/flutter_midi_pro/example/macos/Runner.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist      238 bytes
-  packages/flutter_midi_pro/example/macos/RunnerTests/RunnerTests.swift      290 bytes
-  packages/flutter_midi_pro/ios/.gitignore                          418 bytes
-  packages/flutter_midi_pro/ios/flutter_midi_pro.podspec           1111 bytes
-  packages/flutter_midi_pro/ios/flutter_midi_pro/Package.swift      810 bytes
-  packages/flutter_midi_pro/ios/flutter_midi_pro/Sources/flutter_midi_pro/FlutterMidiProPlugin.swift    34112 bytes
-  packages/flutter_midi_pro/ios/flutter_midi_pro/Sources/flutter_midi_pro/PrivacyInfo.xcprivacy      373 bytes
-  packages/flutter_midi_pro/lib/flutter_midi_pro.dart             36621 bytes
-  packages/flutter_midi_pro/lib/flutter_midi_pro_method_channel.dart     8459 bytes
-  packages/flutter_midi_pro/lib/flutter_midi_pro_platform_interface.dart     7674 bytes
-  packages/flutter_midi_pro/macos/flutter_midi_pro.podspec          950 bytes
-  packages/flutter_midi_pro/macos/flutter_midi_pro/Package.swift      813 bytes
-  ... (63 additional files omitted from tree)
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/hash_key.txt     1531 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/.ninja_deps   151888 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/.ninja_log      679 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/CMakeCache.txt    17330 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/additional_project_files.txt        0 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/android_gradle_build.json     3510 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/android_gradle_build_mini.json     3072 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/build.ninja    34693 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/build_file_index.txt      113 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/cmake_install.cmake     1904 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/compile_commands.json     1014 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/metadata_generation_command.txt     1395 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/prefab_config.json       40 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/symbol_folder_index.txt      130 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/.cmake/api/v1/query/client-agp/cache-v2        0 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/.cmake/api/v1/query/client-agp/cmakeFiles-v1        0 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/.cmake/api/v1/query/client-agp/codemodel-v2        0 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/.cmake/api/v1/reply/cache-v2-24d567cf8a747c593642.json    27358 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/.cmake/api/v1/reply/cmakeFiles-v1-aa2e49cc458837b00e4b.json    29619 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/.cmake/api/v1/reply/codemodel-v2-3feeadd2c4d00f2798a5.json     1131 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/.cmake/api/v1/reply/directory-.-RelWithDebInfo-f5ebdc15457944623624.json      154 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/.cmake/api/v1/reply/index-2026-12-15T18-27-21-0800.json     1642 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/.cmake/api/v1/reply/target-native-lib-RelWithDebInfo-418f13956b6eb3e4f655.json     5700 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/CMakeFiles/CMakeOutput.log    45230 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/CMakeFiles/TargetDirectories.txt      456 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/CMakeFiles/cmake.check_cache       85 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/CMakeFiles/rules.ninja     2853 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/CMakeFiles/3.22.1-g37088a8/CMakeCCompiler.cmake     3710 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/CMakeFiles/3.22.1-g37088a8/CMakeCXXCompiler.cmake     6746 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/CMakeFiles/3.22.1-g37088a8/CMakeSystem.cmake      459 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/CMakeFiles/3.22.1-g37088a8/CompilerIdC/CMakeCCompilerId.c    24853 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/CMakeFiles/3.22.1-g37088a8/CompilerIdCXX/CMakeCXXCompilerId.cpp    24597 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/.ninja_deps   151412 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/.ninja_log      682 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/CMakeCache.txt    17344 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/additional_project_files.txt        0 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/android_gradle_build.json     3554 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/android_gradle_build_mini.json     3116 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/build.ninja    34839 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/build_file_index.txt      113 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/cmake_install.cmake     1906 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/compile_commands.json     1041 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/metadata_generation_command.txt     1405 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/prefab_config.json       40 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/symbol_folder_index.txt      132 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/.cmake/api/v1/query/client-agp/cache-v2        0 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/.cmake/api/v1/query/client-agp/cmakeFiles-v1        0 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/.cmake/api/v1/query/client-agp/codemodel-v2        0 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/.cmake/api/v1/reply/cache-v2-c911a2a4918cc4fb7961.json    27370 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/.cmake/api/v1/reply/cmakeFiles-v1-2fa56aa684e28e9948c1.json    29631 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/.cmake/api/v1/reply/codemodel-v2-1c7cd6324691a686f50a.json     1133 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/.cmake/api/v1/reply/directory-.-RelWithDebInfo-f5ebdc15457944623624.json      154 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/.cmake/api/v1/reply/index-2026-12-15T18-27-23-0191.json     1642 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/.cmake/api/v1/reply/target-native-lib-RelWithDebInfo-dd8628deda22b2ae089c.json     5761 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/CMakeFiles/CMakeOutput.log    48390 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/CMakeFiles/TargetDirectories.txt      462 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/CMakeFiles/cmake.check_cache       85 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/CMakeFiles/rules.ninja     2859 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/CMakeFiles/3.22.1-g37088a8/CMakeCCompiler.cmake     3706 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/CMakeFiles/3.22.1-g37088a8/CMakeCXXCompiler.cmake     6742 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/CMakeFiles/3.22.1-g37088a8/CMakeSystem.cmake      459 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/CMakeFiles/3.22.1-g37088a8/CompilerIdC/CMakeCCompilerId.c    24853 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/CMakeFiles/3.22.1-g37088a8/CompilerIdCXX/CMakeCXXCompilerId.cpp    24597 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/.ninja_deps   151728 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/.ninja_log      667 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/CMakeCache.txt    17309 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/additional_project_files.txt        0 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/android_gradle_build.json     3444 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/android_gradle_build_mini.json     3006 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/build.ninja    34543 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/build_file_index.txt      113 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/cmake_install.cmake     1901 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/compile_commands.json     1010 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/metadata_generation_command.txt     1380 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/prefab_config.json       40 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/symbol_folder_index.txt      127 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/.cmake/api/v1/query/client-agp/cache-v2        0 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/.cmake/api/v1/query/client-agp/cmakeFiles-v1        0 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/.cmake/api/v1/query/client-agp/codemodel-v2        0 bytes
+  ... (164 additional files omitted from tree)
 ```
 
-## Source & Config Snapshot (15/78 files, mode=sliced)
+## Source & Config Snapshot (15/79 files, mode=sliced)
 ### `pubspec.yaml` (661 bytes, 36 lines)
 ```yaml
     1: name: tab_generator
@@ -317,7 +317,7 @@ d3003a2 graddle update
    36:     - assets/guitar.sf2
 ```
 
-### `analysis_options.yaml` (1546 bytes, 37 lines)
+### `analysis_options.yaml` (1575 bytes, 38 lines)
 ```yaml
     1: # This file configures the analyzer, which statically analyzes Dart code to
     2: # check for errors, warnings, and lints.
@@ -337,25 +337,26 @@ d3003a2 graddle update
    16:     - windows/**
    17:     - macos/**
    18:     - linux/**
-   19: include: package:flutter_lints/flutter.yaml
-   20: 
-   21: linter:
-   22:   # The lint rules applied to this project can be customized in the
-   23:   # section below to disable rules from the `package:flutter_lints/flutter.yaml`
-   24:   # included above or to enable additional rules. A list of all available lints
-   25:   # and their documentation is published at https://dart.dev/lints.
-   26:   #
-   27:   # Instead of disabling a lint rule for the entire project in the
-   28:   # section below, it can also be suppressed for a single line of code
-   29:   # or a specific dart file by using the `// ignore: name_of_lint` and
-   30:   # `// ignore_for_file: name_of_lint` syntax on the line or in the file
-   31:   # producing the lint.
-   32:   rules:
-   33:     # avoid_print: false  # Uncomment to disable the `avoid_print` rule
-   34:     # prefer_single_quotes: true  # Uncomment to enable the `prefer_single_quotes` rule
-   35: 
-   36: # Additional information about this file can be found at
-   37: # https://dart.dev/guides/language/analysis-options
+   19:     - packages/**/example/**
+   20: include: package:flutter_lints/flutter.yaml
+   21: 
+   22: linter:
+   23:   # The lint rules applied to this project can be customized in the
+   24:   # section below to disable rules from the `package:flutter_lints/flutter.yaml`
+   25:   # included above or to enable additional rules. A list of all available lints
+   26:   # and their documentation is published at https://dart.dev/lints.
+   27:   #
+   28:   # Instead of disabling a lint rule for the entire project in the
+   29:   # section below, it can also be suppressed for a single line of code
+   30:   # or a specific dart file by using the `// ignore: name_of_lint` and
+   31:   # `// ignore_for_file: name_of_lint` syntax on the line or in the file
+   32:   # producing the lint.
+   33:   rules:
+   34:     # avoid_print: false  # Uncomment to disable the `avoid_print` rule
+   35:     # prefer_single_quotes: true  # Uncomment to enable the `prefer_single_quotes` rule
+   36: 
+   37: # Additional information about this file can be found at
+   38: # https://dart.dev/guides/language/analysis-options
 ```
 
 ### `README.md` (635 bytes, 17 lines)

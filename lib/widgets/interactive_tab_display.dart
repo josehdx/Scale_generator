@@ -1,3 +1,5 @@
+// [atomic:patch_stage_c]
+// [atomic:patch_stage_a]
 import 'dart:math';
 import 'package:flutter/material.dart';
 import '../models/gp_beat.dart';
@@ -23,6 +25,7 @@ class BeatRenderData {
   final List<String> strings;
   final List<bool> hasNotes;
   final bool isMeasureEnd;
+  final bool hasBend;
   final GpBeat beat;
 
   BeatRenderData({
@@ -30,6 +33,7 @@ class BeatRenderData {
     required this.strings,
     required this.hasNotes,
     required this.isMeasureEnd,
+    this.hasBend = false,
     required this.beat,
   });
 }
@@ -252,9 +256,10 @@ class _InteractiveTabDisplayState extends State<InteractiveTabDisplay> {
     // Real bar ends win. The fixed grid is only a fallback for sequences
     // without bar information (studio output).
     final bool hasBarInfo = widget.measureEndIndices != null && widget.measureEndIndices!.isNotEmpty;
+    final int safeNotesPerMeasure = widget.notesPerMeasure < 1 ? 16 : widget.notesPerMeasure;
     final bool isMeasureEnd = hasBarInfo
         ? _measureEndSet.contains(beatIndex)
-        : (beatIndex + 1) % widget.notesPerMeasure == 0;
+        : (beatIndex + 1) % safeNotesPerMeasure == 0;
 
     int maxColWidth = 3;
     List<String> renderedStrings = List.filled(_lines, "");
@@ -356,11 +361,13 @@ class _InteractiveTabDisplayState extends State<InteractiveTabDisplay> {
       topText = topText.padRight(maxColWidth, ' ');
     }
 
+    final bool hasBend = beat.notes.any((n) => !n.isRest && n.bend != null);
     return BeatRenderData(
       topText: topText,
       strings: renderedStrings,
       hasNotes: hasNotes,
       isMeasureEnd: isMeasureEnd,
+      hasBend: hasBend,
       beat: beat,
     );
   }
@@ -388,6 +395,7 @@ class _InteractiveTabDisplayState extends State<InteractiveTabDisplay> {
   List<({int start, int end})> _calculateSystems() {
     if (widget.sequence.isEmpty) return [];
 
+    final int safeMeasuresPerLine = widget.measuresPerLine <= 0 ? 999 : widget.measuresPerLine;
     final ends = widget.measureEndIndices;
     if (ends != null && ends.isNotEmpty) {
       final List<({int start, int end})> systems = [];
@@ -395,20 +403,19 @@ class _InteractiveTabDisplayState extends State<InteractiveTabDisplay> {
       int sysStart = 0;
 
       for (int m = 0; m < ends.length; m++) {
-        int mEnd = ends[m];
-        if (mEnd >= widget.sequence.length) {
-          mEnd = widget.sequence.length - 1;
-        }
+        final int mEnd = ends[m].clamp(0, widget.sequence.length - 1);
 
         currentMeasureInSystem++;
 
-        if (currentMeasureInSystem == widget.measuresPerLine || m == ends.length - 1) {
+        if (currentMeasureInSystem == safeMeasuresPerLine || m == ends.length - 1) {
           int sysEnd = mEnd + 1;
           if (m == ends.length - 1 && sysEnd < widget.sequence.length) {
             sysEnd = widget.sequence.length;
           }
-          systems.add((start: sysStart, end: sysEnd));
-          sysStart = sysEnd;
+          if (sysEnd > sysStart) {
+            systems.add((start: sysStart, end: sysEnd));
+            sysStart = sysEnd;
+          }
           currentMeasureInSystem = 0;
 
           if (sysStart >= widget.sequence.length) break;
@@ -421,7 +428,8 @@ class _InteractiveTabDisplayState extends State<InteractiveTabDisplay> {
       return systems;
     }
 
-    final int notesPerSystem = widget.notesPerMeasure * widget.measuresPerLine;
+    final int safeNotesPerMeasure = widget.notesPerMeasure < 1 ? 16 : widget.notesPerMeasure;
+    final int notesPerSystem = max(1, safeNotesPerMeasure * safeMeasuresPerLine);
     final List<({int start, int end})> systems = [];
     for (int sysStart = 0; sysStart < widget.sequence.length; sysStart += notesPerSystem) {
       final int sysEnd = min(sysStart + notesPerSystem, widget.sequence.length);
@@ -433,8 +441,14 @@ class _InteractiveTabDisplayState extends State<InteractiveTabDisplay> {
   @override
   void didUpdateWidget(covariant InteractiveTabDisplay oldWidget) {
     super.didUpdateWidget(oldWidget);
-    
+
+    if (widget.playingIndexNotifier != oldWidget.playingIndexNotifier) {
+      oldWidget.playingIndexNotifier?.removeListener(_onPlayheadChanged);
+      widget.playingIndexNotifier?.addListener(_onPlayheadChanged);
+    }
+
     if (!identical(widget.sequence, oldWidget.sequence) ||
+        widget.notesPerMeasure != oldWidget.notesPerMeasure ||
         widget.measuresPerLine != oldWidget.measuresPerLine ||
         widget.stringCount != oldWidget.stringCount ||
         !identical(widget.measureEndIndices, oldWidget.measureEndIndices)) {
@@ -535,7 +549,9 @@ class _InteractiveTabDisplayState extends State<InteractiveTabDisplay> {
           borderRadius: BorderRadius.circular(2),
         ),
         child: CustomPaint(
-          foregroundPainter: BendPainter(data.beat, isPlaying ? Colors.black : Colors.amberAccent),
+          foregroundPainter: data.hasBend
+              ? BendPainter(data.beat, isPlaying ? Colors.black : Colors.amberAccent)
+              : null,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -705,7 +721,9 @@ class _InteractiveTabDisplayState extends State<InteractiveTabDisplay> {
                               ],
                             );
                           } else if (horizontalIndex == systemBeatCount) {
-                            if (_cachedRenderData[sys.end - 1].isMeasureEnd) {
+                            if (sys.end > 0 &&
+                                sys.end <= _cachedRenderData.length &&
+                                _cachedRenderData[sys.end - 1].isMeasureEnd) {
                               return const SizedBox.shrink();
                             }
                             return Column(
