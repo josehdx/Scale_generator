@@ -1,6 +1,12 @@
+// [atomic:ui_honesty_stage4_of_5]
+// [atomic:ui_honesty_stage3_of_5]
+// [atomic:policy_exclusions_stage2]
+// [atomic:trainer_gp_viewer_stage2_material_fix]
+// [atomic:trainer_gp_viewer_stage2]
 // [atomic:patch_stage_b]
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../models/gp_beat.dart';
@@ -14,12 +20,34 @@ import '../utils/gp_timeline.dart';
 import '../widgets/gpx_viewer/gpx_recent_files_view.dart';
 import '../widgets/gpx_viewer/gpx_seek_bar.dart';
 import '../widgets/gpx_viewer/gpx_track_menu.dart';
+import '../utils/note_trainer_helper.dart';
+import '../utils/studio_control_rules.dart';
 import '../widgets/interactive_tab_display.dart';
 import '../widgets/playback_control_bar.dart';
+import '../widgets/studio/note_trainer_section.dart';
+import '../widgets/studio/studio_components.dart';
 import '../models/param_ranges.dart';
 
 class GpxTabScreen extends StatefulWidget {
-  const GpxTabScreen({super.key});
+  /// Optional shortcut back to Main Studio with its Note-by-Note Trainer open.
+  final VoidCallback? onSwitchToStudioTrainer;
+
+  /// Incremented by the parent screen to auto-expand Note-by-Note Trainer here.
+  final ValueListenable<int>? openTrainerSignal;
+
+  /// Optional preloaded score (used by widget tests).
+  final GpScore? initialScore;
+
+  /// Optional initial muted track indices (used by widget tests).
+  final Set<int> initialMutedTracks;
+
+  const GpxTabScreen({
+    super.key,
+    this.onSwitchToStudioTrainer,
+    this.openTrainerSignal,
+    this.initialScore,
+    this.initialMutedTracks = const <int>{},
+  });
 
   @override
   State<GpxTabScreen> createState() => _GpxTabScreenState();
@@ -70,6 +98,32 @@ class _GpxTabScreenState extends State<GpxTabScreen> with AutomaticKeepAliveClie
 
   int _measuresPerLine = 3;
   double _fullTotalMs = 0.0;
+  bool _isTrainerExpanded = false;
+  bool _isTrainerEnabled = false;
+  int _trainerNoteCount = 1;
+
+  NoteTrainerRange get _trainerRange => NoteTrainerHelper.fromGpBeats(
+        _parsedBeats,
+        selectionStart: _selectionStart,
+        selectionEnd: _selectionEnd,
+      );
+
+  int _trainerBarStep(GpTrack track, NoteTrainerRange range) {
+    if (track.measureEndIndices.isEmpty || range.isEmpty) return 4;
+    final int bar = track.barOfBeat(range.firstPlayableIndex);
+    final int barStart = track.barStartIndex(bar);
+    final int barEnd = track.measureEndIndices[bar].clamp(barStart, track.beats.length - 1);
+    int count = 0;
+    for (int i = barStart; i <= barEnd; i++) {
+      if (!track.beats[i].isRest) count++;
+    }
+    return count > 1 ? count : 4;
+  }
+
+  void _onExternalTrainerSignal() {
+    if (!mounted) return;
+    setState(() => _isTrainerExpanded = true);
+  }
 
   void _handleExternalMidiStop() {
     if (_isPlaying || _isPaused || _scheduler.isRunning) {
@@ -80,6 +134,13 @@ class _GpxTabScreenState extends State<GpxTabScreen> with AutomaticKeepAliveClie
   @override
   void initState() {
     super.initState();
+    if (widget.initialScore != null) {
+      _score = widget.initialScore;
+      _fullTotalMs = BarGrid(widget.initialScore!.masterBars, widget.initialScore!.playOrder).totalMs;
+      _selectedTrackIndex = _firstPitchedTrack(widget.initialScore!);
+      _mutedTracks = Set<int>.of(widget.initialMutedTracks);
+    }
+    widget.openTrainerSignal?.addListener(_onExternalTrainerSignal);
     _midiService.registerStopListener(_handleExternalMidiStop);
     _scheduler.isAudible = _isTrackAudible;
     _scheduler.onBeat = (int beat) {
@@ -91,7 +152,17 @@ class _GpxTabScreenState extends State<GpxTabScreen> with AutomaticKeepAliveClie
   }
 
   @override
+  void didUpdateWidget(covariant GpxTabScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.openTrainerSignal != oldWidget.openTrainerSignal) {
+      oldWidget.openTrainerSignal?.removeListener(_onExternalTrainerSignal);
+      widget.openTrainerSignal?.addListener(_onExternalTrainerSignal);
+    }
+  }
+
+  @override
   void dispose() {
+    widget.openTrainerSignal?.removeListener(_onExternalTrainerSignal);
     _midiService.unregisterStopListener(_handleExternalMidiStop);
     _scheduler.dispose();
     _playingIndexNotifier.dispose();
@@ -100,6 +171,37 @@ class _GpxTabScreenState extends State<GpxTabScreen> with AutomaticKeepAliveClie
 
   bool _isTrackAudible(int trackIndex) =>
       _soloedTracks.isNotEmpty ? _soloedTracks.contains(trackIndex) : !_mutedTracks.contains(trackIndex);
+
+  bool get _isSelectedTrackAudible =>
+      _score != null &&
+      _score!.tracks.isNotEmpty &&
+      _isTrackAudible(_selectedTrackIndex);
+
+  bool get _areAllTracksSilent =>
+      _score != null &&
+      _score!.tracks.isNotEmpty &&
+      List<int>.generate(_score!.tracks.length, (i) => i).every((i) => !_isTrackAudible(i));
+
+  void _unmuteCurrentOrAllTracks() {
+    if (_score == null || _score!.tracks.isEmpty) return;
+    setState(() {
+      if (_areAllTracksSilent) {
+        _mutedTracks.clear();
+        _soloedTracks.clear();
+      } else {
+        _mutedTracks.remove(_selectedTrackIndex);
+        if (_soloedTracks.isNotEmpty) {
+          _soloedTracks.add(_selectedTrackIndex);
+        }
+      }
+    });
+    _scheduler.refreshAudibility();
+  }
+
+  void _clearRests() {
+    if (_endRests == 0) return;
+    setState(() => _endRests = 0);
+  }
 
   Future<void> _initMidi() async {
     await _midiService.init();
@@ -162,6 +264,7 @@ class _GpxTabScreenState extends State<GpxTabScreen> with AutomaticKeepAliveClie
         _selectionStart = -1;
         _selectionEnd = -1;
         _tapAnchorIndex = null;
+        _trainerNoteCount = 1;
         _isPlaying = false;
         _isPaused = false;
       });
@@ -188,6 +291,8 @@ class _GpxTabScreenState extends State<GpxTabScreen> with AutomaticKeepAliveClie
       _selectionStart = -1;
       _selectionEnd = -1;
       _tapAnchorIndex = null;
+      _isTrainerEnabled = false;
+      _trainerNoteCount = 1;
     });
   }
 
@@ -231,11 +336,21 @@ class _GpxTabScreenState extends State<GpxTabScreen> with AutomaticKeepAliveClie
 
     int from = -1;
     int to = -1;
-    if (hasSelection && (selMin != selMax || _loopMode == LoopMode.selection)) {
-      from = selMin; // range (or a single beat looped on its own)
-      to = selMax;
-    } else if (hasSelection) {
-      from = selMin; // single beat: play from there to the end
+    if (_isTrainerEnabled) {
+      final NoteTrainerRange range = _trainerRange;
+      final int trainedEnd = range.endIndexForCount(_trainerNoteCount);
+      if (trainedEnd >= 0) {
+        from = range.isSelectionScoped ? range.startIndex : range.firstPlayableIndex;
+        to = trainedEnd;
+      }
+    }
+    if (from == -1 && to == -1) {
+      if (hasSelection && (selMin != selMax || _loopMode == LoopMode.selection)) {
+        from = selMin; // range (or a single beat looped on its own)
+        to = selMax;
+      } else if (hasSelection) {
+        from = selMin; // single beat: play from there to the end
+      }
     }
 
     final GpPlaybackPlan plan = _planFor(score, from: from, to: to);
@@ -291,6 +406,7 @@ class _GpxTabScreenState extends State<GpxTabScreen> with AutomaticKeepAliveClie
   }
 
   void _onBeatTapped(int index) {
+    final bool wasPlaying = _isPlaying;
     if (!_isPlaying) _scheduler.stop(); // a paused position belongs to the old selection
     setState(() {
       _isPaused = false;
@@ -307,25 +423,64 @@ class _GpxTabScreenState extends State<GpxTabScreen> with AutomaticKeepAliveClie
         _selectionEnd = max(_tapAnchorIndex!, index);
         _tapAnchorIndex = null;
       }
+      if (_selectionStart == -1 && _loopMode == LoopMode.selection) {
+        _loopMode = LoopMode.all;
+      }
+      if (_isTrainerEnabled) {
+        final NoteTrainerRange nextRange = _trainerRange;
+        if (nextRange.totalPlayable < 2) {
+          _isTrainerEnabled = false;
+        } else {
+          _trainerNoteCount = nextRange.clampCount(_trainerNoteCount);
+        }
+      }
     });
+    if (wasPlaying && _isTrainerEnabled) {
+      _stopPlayback(resetPosition: false);
+      _startPlayback();
+    }
   }
 
   void _clearSelection() {
+    final bool wasPlaying = _isPlaying;
     if (!_isPlaying) _scheduler.stop();
     setState(() {
       _isPaused = false;
       _selectionStart = -1;
       _selectionEnd = -1;
       _tapAnchorIndex = null;
+      if (_loopMode == LoopMode.selection) {
+        _loopMode = LoopMode.all;
+      }
+      if (_isTrainerEnabled) {
+        final NoteTrainerRange nextRange = _trainerRange;
+        if (nextRange.totalPlayable < 2) {
+          _isTrainerEnabled = false;
+        } else {
+          _trainerNoteCount = nextRange.clampCount(_trainerNoteCount);
+        }
+      }
     });
-    if (!_isPlaying && _parsedBeats.isNotEmpty) _playingIndexNotifier.value = 0;
+    if (wasPlaying && _isTrainerEnabled) {
+      _stopPlayback(resetPosition: false);
+      _startPlayback();
+    } else if (!_isPlaying && _parsedBeats.isNotEmpty) {
+      _playingIndexNotifier.value = 0;
+    }
   }
+
+  bool get _canUseSelectionLoop =>
+      !_isTrainerEnabled && _selectionStart != -1 && _selectionEnd != -1;
 
   void _cycleLoopMode() {
     setState(() {
-      _loopMode = _loopMode == LoopMode.off
-          ? LoopMode.all
-          : (_loopMode == LoopMode.all ? LoopMode.selection : LoopMode.off);
+      if (_loopMode == LoopMode.off) {
+        _loopMode = LoopMode.all;
+      } else if (_loopMode == LoopMode.all && _canUseSelectionLoop) {
+        _loopMode = LoopMode.selection;
+      } else {
+        _loopMode = LoopMode.off;
+      }
     });
     _scheduler.loop = _loopMode != LoopMode.off;
   }
@@ -378,13 +533,67 @@ class _GpxTabScreenState extends State<GpxTabScreen> with AutomaticKeepAliveClie
                       ),
                       if (_score!.tracks.isNotEmpty)
                         IconButton(
-                          tooltip: 'Tracks',
-                          icon: const Icon(Icons.tune, color: Colors.amberAccent),
+                          key: const Key('gp_tracks_menu_button'),
+                          tooltip: _areAllTracksSilent
+                              ? 'Tracks (all tracks muted)'
+                              : (!_isSelectedTrackAudible
+                                  ? 'Tracks (viewed track muted)'
+                                  : 'Tracks'),
+                          icon: Icon(
+                            _areAllTracksSilent
+                                ? Icons.volume_off
+                                : (!_isSelectedTrackAudible ? Icons.volume_mute : Icons.tune),
+                            color: _areAllTracksSilent
+                                ? Colors.redAccent
+                                : (!_isSelectedTrackAudible ? Colors.orangeAccent : Colors.amberAccent),
+                          ),
                           onPressed: _openTrackMenu,
                         ),
                       IconButton(tooltip: 'Close file', icon: const Icon(Icons.close, color: Colors.redAccent), onPressed: _closeFile),
                     ],
                   ),
+                  if (_areAllTracksSilent || !_isSelectedTrackAudible)
+                    Container(
+                      key: const Key('gp_muted_track_banner'),
+                      margin: const EdgeInsets.only(top: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: (_areAllTracksSilent ? Colors.red : Colors.orange).withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: (_areAllTracksSilent ? Colors.redAccent : Colors.orangeAccent).withValues(alpha: 0.45),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            _areAllTracksSilent ? Icons.volume_off : Icons.volume_mute,
+                            size: 16,
+                            color: _areAllTracksSilent ? Colors.redAccent : Colors.orangeAccent,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _areAllTracksSilent
+                                  ? 'All tracks are muted — playback is silent.'
+                                  : 'Viewed track "${_score!.tracks[_selectedTrackIndex].name}" is muted.',
+                              style: const TextStyle(fontSize: 11, color: Colors.white70),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          TextButton(
+                            key: const Key('gp_unmute_tracks_button'),
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              minimumSize: const Size(48, 28),
+                            ),
+                            onPressed: _unmuteCurrentOrAllTracks,
+                            child: const Text('Unmute', style: TextStyle(fontSize: 11)),
+                          ),
+                        ],
+                      ),
+                    ),
                 ],
               ],
             ),
@@ -394,13 +603,45 @@ class _GpxTabScreenState extends State<GpxTabScreen> with AutomaticKeepAliveClie
             const Expanded(child: Center(child: CircularProgressIndicator()))
           else if (!hasFile)
             Expanded(
-              child: GpxRecentFilesView(
-                recentFiles: _recentFiles,
-                onOpen: _openRecentFile,
-                onRemove: (path) async {
-                  final files = await RecentFilesService.remove(_recentFiles, path);
-                  if (mounted) setState(() => _recentFiles = files);
-                },
+              child: Column(
+                children: [
+                  if (_isTrainerExpanded)
+                    Container(
+                      margin: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: Colors.teal.shade900.withValues(alpha: 0.35),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.tealAccent.withValues(alpha: 0.4)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Note-by-Note Trainer ready — open a .gp file below to start training.',
+                              style: TextStyle(fontSize: 12, color: Colors.white70),
+                            ),
+                          ),
+                          if (widget.onSwitchToStudioTrainer != null)
+                            TextButton(
+                              key: const Key('gp_empty_back_to_studio_trainer'),
+                              onPressed: widget.onSwitchToStudioTrainer,
+                              child: const Text('Main Studio'),
+                            ),
+                        ],
+                      ),
+                    ),
+                  Expanded(
+                    child: GpxRecentFilesView(
+                      recentFiles: _recentFiles,
+                      onOpen: _openRecentFile,
+                      onRemove: (path) async {
+                        final files = await RecentFilesService.remove(_recentFiles, path);
+                        if (mounted) setState(() => _recentFiles = files);
+                      },
+                    ),
+                  ),
+                ],
               ),
             )
           else ...[
@@ -409,48 +650,164 @@ class _GpxTabScreenState extends State<GpxTabScreen> with AutomaticKeepAliveClie
                   ? const Center(child: Text('No notes found.', style: TextStyle(color: Colors.grey, fontSize: 13)))
                   : _buildTabPanel(beats),
             ),
-            Container(
-              color: const Color(0xFF1A1A1A),
-              padding: const EdgeInsets.only(bottom: 24.0),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  GpxSeekBar(
-                    scheduler: _scheduler,
-                    idleDurationMs: _fullTotalMs,
-                    isPlaying: _isPlaying,
-                    // Seeking while stopped behaves like a pause at that position.
-                    onSeeked: () {
-                      if (!_isPlaying && !_isPaused) setState(() => _isPaused = true);
-                    },
+            Builder(
+              builder: (_) {
+                final NoteTrainerRange range = _trainerRange;
+                final int totalPlayable = range.totalPlayable;
+                final int clampedCount = range.clampCount(_trainerNoteCount);
+                final bool hasSel = _selectionStart != -1 && _selectionEnd != -1;
+                final int selMin = hasSel ? min(_selectionStart, _selectionEnd) : -1;
+                final int selMax = hasSel ? max(_selectionStart, _selectionEnd) : -1;
+                final String? scopeLabel = !hasSel
+                    ? null
+                    : (selMin == selMax
+                        ? 'From Beat ${selMin + 1}'
+                        : 'Selected group (Beats ${selMin + 1}–${selMax + 1})');
+                final GpTrack track = _score!.tracks[_selectedTrackIndex];
+                final int barStep = _trainerBarStep(track, range);
+
+                return Material(
+                  color: const Color(0xFF1A1A1A),
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 24.0),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                      CollapsibleSection(
+                        title: (_isTrainerEnabled && totalPlayable > 0)
+                            ? '  Note-by-Note Trainer ($clampedCount/$totalPlayable)'
+                            : '  Note-by-Note Trainer',
+                        isExpanded: _isTrainerExpanded,
+                        onToggle: () => setState(() => _isTrainerExpanded = !_isTrainerExpanded),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxHeight: 220),
+                          child: SingleChildScrollView(
+                            child: NoteTrainerSection(
+                              isEnabled: _isTrainerEnabled,
+                              noteCount: clampedCount,
+                              totalNotes: totalPlayable,
+                              lickLength: barStep,
+                              unitLabel: 'beats',
+                              scopeLabel: scopeLabel,
+                              fullButtonLabel: hasSel
+                                  ? (selMin == selMax ? 'To End ($totalPlayable)' : 'Full Group ($totalPlayable)')
+                                  : 'Full Track ($totalPlayable)',
+                              quickSwitchLabel: widget.onSwitchToStudioTrainer != null
+                                  ? 'Main Studio Trainer'
+                                  : null,
+                              onQuickSwitch: widget.onSwitchToStudioTrainer,
+                              onToggleEnabled: (enabled) {
+                                final bool wasPlaying = _isPlaying;
+                                if (_isPaused) _scheduler.stop();
+                                setState(() {
+                                  _isTrainerEnabled = enabled && range.totalPlayable >= 2;
+                                  _isPaused = false;
+                                  if (_isTrainerEnabled) {
+                                    _trainerNoteCount = range.clampCount(_trainerNoteCount);
+                                    if (_loopMode == LoopMode.selection) {
+                                      _loopMode = LoopMode.all;
+                                    }
+                                  }
+                                });
+                                if (wasPlaying) {
+                                  _stopPlayback(resetPosition: false);
+                                  _startPlayback();
+                                }
+                              },
+                              onNoteCountChanged: (count) {
+                                if (count == _trainerNoteCount) return;
+                                final bool wasPlaying = _isPlaying;
+                                if (_isPaused) _scheduler.stop();
+                                setState(() {
+                                  _trainerNoteCount = count;
+                                  _isPaused = false;
+                                });
+                                if (wasPlaying) {
+                                  _stopPlayback(resetPosition: false);
+                                  _startPlayback();
+                                }
+                              },
+                              onSliderChanged: (count) {
+                                if (count == _trainerNoteCount) return;
+                                setState(() => _trainerNoteCount = count);
+                              },
+                              onSliderChangeEnd: (_) {
+                                if (_isPlaying) {
+                                  _stopPlayback(resetPosition: false);
+                                  _startPlayback();
+                                } else if (_isPaused) {
+                                  _scheduler.stop();
+                                  setState(() => _isPaused = false);
+                                }
+                              },
+                            ),
+                          ),
+                        ),
+                      ),
+                      GestureDetector(
+                        key: const Key('gp_seek_bar_tap_guard'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: _isTrainerEnabled
+                            ? () => _showMessage(StudioControlRules.gpSeekDisabledReason)
+                            : null,
+                        child: IgnorePointer(
+                          key: const Key('gp_seek_bar_guard'),
+                          ignoring: _isTrainerEnabled,
+                          child: Opacity(
+                            opacity: _isTrainerEnabled ? 0.4 : 1.0,
+                            child: GpxSeekBar(
+                              scheduler: _scheduler,
+                              idleDurationMs: _fullTotalMs,
+                              isPlaying: _isPlaying,
+                              // Seeking while stopped behaves like a pause at that position.
+                              onSeeked: () {
+                                if (!_isPlaying && !_isPaused) setState(() => _isPaused = true);
+                              },
+                            ),
+                          ),
+                        ),
+                      ),
+                      PlaybackControlBar(
+                        isPlaying: _isPlaying,
+                        isMidiReady: _isMidiReady,
+                        isLooping: _loopMode != LoopMode.off,
+                        hasSequence: beats.isNotEmpty,
+                        hasSelection: _selectionStart != -1 && _selectionEnd != -1,
+                        selectionStart: _selectionStart,
+                        selectionEnd: _selectionEnd,
+                        onPlay: () => _isPlaying ? _pausePlayback() : _startPlayback(),
+                        onStop: () => _stopPlayback(resetPosition: true),
+                        onToggleLoop: _cycleLoopMode,
+                        onSave: () {},
+                        onCopy: () {},
+                        onClearSelection: _clearSelection,
+                        onClearRests: _clearRests,
+                        hasRests: _endRests > 0,
+                        isPaused: _isPaused,
+                        gpLoopMode: _loopMode,
+                        canLoopSelection: _canUseSelectionLoop,
+                        onCycleLoopMode: _cycleLoopMode,
+                        onRewind: _rewind,
+                        speedMultiplier: _speedMultiplier,
+                        onSpeedChanged: _onSpeedChanged,
+                        endRests: _endRests,
+                        onEndRestsChanged: (v) {
+                          setState(() => _endRests = ParamRanges.endRests.clamp(v));
+                        },
+                        trainerActiveCount: (_isTrainerEnabled && !_isTrainerExpanded && totalPlayable >= 2)
+                            ? clampedCount
+                            : null,
+                        trainerTotalCount: (_isTrainerEnabled && !_isTrainerExpanded && totalPlayable >= 2)
+                            ? totalPlayable
+                            : null,
+                        trainerUnitLabel: 'beats',
+                        onTrainerBadgeTapped: () => setState(() => _isTrainerExpanded = true),
+                      ),
+                      ],
+                    ),
                   ),
-                  PlaybackControlBar(
-                isPlaying: _isPlaying,
-                isMidiReady: _isMidiReady,
-                isLooping: _loopMode != LoopMode.off,
-                hasSequence: beats.isNotEmpty,
-                hasSelection: _selectionStart != -1 && _selectionEnd != -1,
-                selectionStart: _selectionStart,
-                selectionEnd: _selectionEnd,
-                onPlay: () => _isPlaying ? _pausePlayback() : _startPlayback(),
-                onStop: () => _stopPlayback(resetPosition: true),
-                onToggleLoop: _cycleLoopMode,
-                onSave: () {},
-                onCopy: () {},
-                onClearSelection: _clearSelection,
-                isPaused: _isPaused,
-                gpLoopMode: _loopMode,
-                onCycleLoopMode: _cycleLoopMode,
-                onRewind: _rewind,
-                speedMultiplier: _speedMultiplier,
-                onSpeedChanged: _onSpeedChanged,
-                endRests: _endRests,
-                onEndRestsChanged: (v) {
-                  setState(() => _endRests = ParamRanges.endRests.clamp(v));
-                },
-              ),
-                ],
-              ),
+                );
+              },
             ),
           ],
         ],
@@ -473,6 +830,7 @@ class _GpxTabScreenState extends State<GpxTabScreen> with AutomaticKeepAliveClie
           _selectionStart = -1;
           _selectionEnd = -1;
           _tapAnchorIndex = null;
+          _trainerNoteCount = 1;
         });
       },
       onToggleSolo: (i) {
@@ -568,6 +926,7 @@ class _GpxTabScreenState extends State<GpxTabScreen> with AutomaticKeepAliveClie
                 playingIndexNotifier: _playingIndexNotifier,
                 selectionStart: _selectionStart,
                 selectionEnd: _selectionEnd,
+                trainerEndIndex: _isTrainerEnabled ? _trainerRange.endIndexForCount(_trainerNoteCount) : -1,
                 tuningStr: 'Standard E',
                 onBeatTapped: _onBeatTapped,
                 measureEndIndices: track.measureEndIndices,

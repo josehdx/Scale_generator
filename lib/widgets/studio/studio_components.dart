@@ -1,12 +1,32 @@
+// [atomic:ui_honesty_stage5_of_5]
+// [atomic:ui_honesty_stage2_of_4]
+// [atomic:stage1_context_disabled_controls]
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
+void _explainDisabledStudioControl(BuildContext context, String? reason) {
+  if (reason == null || reason.isEmpty) return;
+  final ScaffoldMessengerState? messenger = ScaffoldMessenger.maybeOf(context);
+  if (messenger == null) return;
+  messenger.hideCurrentSnackBar();
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(reason),
+      duration: const Duration(seconds: 2),
+    ),
+  );
+}
 
 class StudioDropdown extends StatelessWidget {
   final String label;
   final String value;
   final List<String> items;
   final ValueChanged<String?> onChanged;
+  final bool enabled;
+  final Set<String> disabledItems;
+  final Map<String, String> disabledItemReasons;
+  final String? disabledReason;
 
   const StudioDropdown({
     super.key,
@@ -14,24 +34,78 @@ class StudioDropdown extends StatelessWidget {
     required this.value,
     required this.items,
     required this.onChanged,
+    this.enabled = true,
+    this.disabledItems = const <String>{},
+    this.disabledItemReasons = const <String, String>{},
+    this.disabledReason,
   });
 
   @override
   Widget build(BuildContext context) {
-    return DropdownButtonFormField<String>(
-      // `value` is deprecated; `initialValue` only sets the first value, so the key
-      // rebuilds the field whenever the screen changes the selection (preset load,
-      // direction sync, ...).
-      key: ValueKey<String>(value),
-      isExpanded: true,
-      decoration: InputDecoration(
-        labelText: label,
-        isDense: true,
-        contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+    final Widget dropdown = Opacity(
+      opacity: enabled ? 1.0 : 0.45,
+      child: IgnorePointer(
+        ignoring: !enabled,
+        child: DropdownButtonFormField<String>(
+          // `value` is deprecated; `initialValue` only sets the first value, so the key
+          // rebuilds the field whenever the screen changes the selection.
+          key: ValueKey<String>(value),
+          isExpanded: true,
+          decoration: InputDecoration(
+            labelText: label,
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+          ),
+          initialValue: value,
+          selectedItemBuilder: (_) => items
+              .map(
+                (e) => Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    e,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              )
+              .toList(),
+          items: items.map((e) {
+            final bool itemEnabled = !disabledItems.contains(e);
+            final String? reason = !itemEnabled ? disabledItemReasons[e] : null;
+            final String itemLabel =
+                (reason != null && reason.isNotEmpty) ? '$e ($reason)' : e;
+            return DropdownMenuItem<String>(
+              value: e,
+              enabled: itemEnabled,
+              child: Text(
+                itemLabel,
+                overflow: TextOverflow.ellipsis,
+                style: itemEnabled
+                    ? null
+                    : const TextStyle(
+                        color: Colors.white38,
+                        fontStyle: FontStyle.italic,
+                      ),
+              ),
+            );
+          }).toList(),
+          onChanged: enabled ? onChanged : null,
+        ),
       ),
-      initialValue: value,
-      items: items.map((e) => DropdownMenuItem(value: e, child: Text(e, overflow: TextOverflow.ellipsis))).toList(),
-      onChanged: onChanged,
+    );
+
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      hint: !enabled ? disabledReason : null,
+      child: (!enabled && disabledReason != null)
+          ? GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _explainDisabledStudioControl(context, disabledReason),
+              child: dropdown,
+            )
+          : dropdown,
     );
   }
 }
@@ -96,6 +170,8 @@ class StudioNumberField extends StatefulWidget {
   final int value;
   final int min;
   final int max;
+  final bool enabled;
+  final String? disabledReason;
   final ValueChanged<int> onChanged;
 
   const StudioNumberField({
@@ -104,6 +180,8 @@ class StudioNumberField extends StatefulWidget {
     required this.value,
     this.min = 0,
     this.max = 999,
+    this.enabled = true,
+    this.disabledReason,
     required this.onChanged,
   });
 
@@ -144,6 +222,9 @@ class _StudioNumberFieldState extends State<StudioNumberField> {
   @override
   void didUpdateWidget(StudioNumberField oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!widget.enabled && _focusNode.hasFocus) {
+      _focusNode.unfocus();
+    }
     if (oldWidget.value != widget.value) _lastSent = null;
     // Don't override text if the user is actively typing in it
     if (oldWidget.value != widget.value && !_focusNode.hasFocus) {
@@ -180,9 +261,14 @@ class _StudioNumberFieldState extends State<StudioNumberField> {
 
   @override
   Widget build(BuildContext context) {
-    return TextFormField(
-      controller: _controller,
-      focusNode: _focusNode,
+    final Widget field = Opacity(
+      opacity: widget.enabled ? 1.0 : 0.45,
+      child: IgnorePointer(
+        ignoring: !widget.enabled,
+        child: TextFormField(
+          enabled: widget.enabled,
+          controller: _controller,
+          focusNode: _focusNode,
       keyboardType: TextInputType.number,
       // Digits only, and no more digits than the largest allowed value has.
       inputFormatters: [
@@ -212,7 +298,22 @@ class _StudioNumberFieldState extends State<StudioNumberField> {
         contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         border: const OutlineInputBorder(),
       ),
-      onFieldSubmitted: (_) => _commitValue(),
+          onFieldSubmitted: (_) => _commitValue(),
+        ),
+      ),
+    );
+    return Semantics(
+      textField: true,
+      enabled: widget.enabled,
+      label: widget.label,
+      hint: !widget.enabled ? widget.disabledReason : null,
+      child: (!widget.enabled && widget.disabledReason != null)
+          ? GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _explainDisabledStudioControl(context, widget.disabledReason),
+              child: field,
+            )
+          : field,
     );
   }
 }
@@ -419,6 +520,7 @@ class _StudioStepperFieldState extends State<StudioStepperField> {
 
 class CollapsibleSection extends StatelessWidget {
   final String title;
+  final String? statusBadge;
   final bool isExpanded;
   final VoidCallback onToggle;
   final Widget child;
@@ -429,6 +531,7 @@ class CollapsibleSection extends StatelessWidget {
     required this.isExpanded,
     required this.onToggle,
     required this.child,
+      this.statusBadge,
   });
 
   @override
@@ -436,7 +539,36 @@ class CollapsibleSection extends StatelessWidget {
     return Column(
       children: [
         ListTile(
-          title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+          title: (statusBadge == null || statusBadge!.isEmpty
+        ? Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15))
+        : Row(
+            children: [
+              Flexible(child: Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15))),
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 125),
+                child: Container(
+                key: ValueKey<String>('section_badge_${title.trim()}'),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.teal.shade900.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.tealAccent.withValues(alpha: 0.45)),
+                ),
+                child: Text(
+                  statusBadge!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.tealAccent,
+                  ),
+                ),
+              ),
+              ),
+            ],
+          )),
           trailing: Icon(isExpanded ? Icons.expand_less : Icons.expand_more, color: Colors.grey),
           onTap: onToggle,
           dense: true,

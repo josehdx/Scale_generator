@@ -1,8 +1,10 @@
+// [atomic:option4_stage1_accent_grouping]
+import '../utils/accent_grouping.dart';
 import 'preset_migrations.dart';
 import 'studio_systems.dart';
 
 class LickPreset {
-  final String id, name, key, scale, tuning, system, fragment, customNps, pathway, direction, motifString, rhythm, customRhythmString, customAccentString, manualTabString, timeSignature, tabOutput;
+  final String id, name, key, scale, tuning, system, fragment, customNps, pathway, direction, motifString, rhythm, customRhythmString, customAccentString, accentGrouping, manualTabString, timeSignature, tabOutput;
   final int startFret, tempo, measuresPerLine, breakInterval, breakLength, endRests, instrumentIndex, patternMultiplier;
   final DateTime createdAt;
 
@@ -10,7 +12,7 @@ class LickPreset {
     required this.id, required this.name, required this.key, required this.scale, required this.tuning,
     required this.system, required this.fragment, required this.customNps, required this.startFret, required this.pathway,
     required this.direction, required this.motifString, required this.rhythm, required this.customRhythmString,
-    required this.customAccentString, required this.manualTabString, required this.timeSignature,
+    required this.customAccentString, this.accentGrouping = AccentGrouping.autoLick, required this.manualTabString, required this.timeSignature,
     required this.tempo, required this.measuresPerLine, required this.breakInterval,
     required this.breakLength, required this.endRests, required this.tabOutput, required this.instrumentIndex,
     required this.patternMultiplier, required this.createdAt
@@ -19,7 +21,7 @@ class LickPreset {
   LickPreset copyWith({
     String? id, String? name, String? key, String? scale, String? tuning, String? system, String? fragment,
     String? customNps, int? startFret, String? pathway, String? direction, String? motifString, String? rhythm,
-    String? customRhythmString, String? customAccentString, String? manualTabString, String? timeSignature,
+    String? customRhythmString, String? customAccentString, String? accentGrouping, String? manualTabString, String? timeSignature,
     int? tempo, int? measuresPerLine, int? breakInterval, int? breakLength, int? endRests, String? tabOutput,
     int? instrumentIndex, int? patternMultiplier, DateTime? createdAt,
   }) => LickPreset(
@@ -29,6 +31,7 @@ class LickPreset {
     direction: direction ?? this.direction, motifString: motifString ?? this.motifString, rhythm: rhythm ?? this.rhythm,
     customRhythmString: customRhythmString ?? this.customRhythmString,
     customAccentString: customAccentString ?? this.customAccentString,
+    accentGrouping: accentGrouping ?? this.accentGrouping,
     manualTabString: manualTabString ?? this.manualTabString, timeSignature: timeSignature ?? this.timeSignature,
     tempo: tempo ?? this.tempo, measuresPerLine: measuresPerLine ?? this.measuresPerLine,
     breakInterval: breakInterval ?? this.breakInterval, breakLength: breakLength ?? this.breakLength,
@@ -50,7 +53,7 @@ class LickPreset {
     'id': id, 'name': name, 'key': key, 'scale': scale, 'tuning': tuning, 'system': system,
     'fragment': fragment, 'customNps': customNps, 'startFret': startFret, 'pathway': pathway, 'direction': direction,
     'motifString': motifString, 'rhythm': rhythm, 'customRhythmString': customRhythmString,
-    'customAccentString': customAccentString, 'manualTabString': manualTabString, 'timeSignature': timeSignature,
+    'customAccentString': customAccentString, 'accentGrouping': accentGrouping, 'manualTabString': manualTabString, 'timeSignature': timeSignature,
     'tempo': tempo, 'measuresPerLine': measuresPerLine, 'breakInterval': breakInterval,
     'breakLength': breakLength, 'endRests': endRests, 'tabOutput': tabOutput, 'instrumentIndex': instrumentIndex,
     'patternMultiplier': patternMultiplier, 'createdAt': createdAt.toIso8601String(),
@@ -92,6 +95,7 @@ class LickPreset {
       rhythm: rawRhythm == '16th' ? 'Straight 16ths' : rawRhythm,
       customRhythmString: _s(json, 'customRhythmString', '16,16,8'),
       customAccentString: _s(json, 'customAccentString', '1,0,0,0'),
+      accentGrouping: _s(json, 'accentGrouping', AccentGrouping.autoLick),
       manualTabString: _s(json, 'manualTabString', '6:5, 6:8, 5:5, 5:7'),
       timeSignature: _s(json, 'timeSignature', 'Auto'),
       tempo: _i(json, 'tempo', 120),

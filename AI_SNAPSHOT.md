@@ -4,13 +4,14 @@
 
 - **Repository:** `Scale_generator`
 - **Detected Stack:** `Flutter / Dart` (`flutter`)
-- **Tracked/Text Files Scanned:** `414` files (65558.7 KB excluding build/cache/binary/secrets)
-- **Top File Types:** `.dart` (78), `.json` (51), `(no ext)` (41), `.txt` (26), `.swift` (25), `.xcconfig` (18), `.xml` (15), `.plist` (14)
+- **Tracked/Text Files Scanned:** `429` files (65758.5 KB excluding build/cache/binary/secrets)
+- **Top File Types:** `.dart` (93), `.json` (51), `(no ext)` (41), `.txt` (26), `.swift` (25), `.xcconfig` (18), `.xml` (15), `.plist` (14)
 
 ## Git Status, Recent Commits & Redacted Env
 ```
 
 -- git log -n 8 --oneline --
+c30dad5 sync
 7a4c916 sync
 6b39cfa sync
 6019647 sync
@@ -18,7 +19,6 @@ b972ae3 last fix
 c737d1f tab_sting_fix
 d3003a2 graddle update
 726ae2b updates
-604c388 UI_improvements
 ```
 
 ## Project File Tree (Filtered)
@@ -96,51 +96,56 @@ d3003a2 graddle update
   ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved     1685 bytes
   ios/RunnerTests/RunnerTests.swift                                 285 bytes
   lib/main.dart                                                     712 bytes
-  lib/scale_engine.dart                                           16536 bytes
+  lib/scale_engine.dart                                           16143 bytes
   lib/models/gp_beat.dart                                          1298 bytes
   lib/models/gp_note.dart                                          4905 bytes
   lib/models/gp_score.dart                                         1390 bytes
   lib/models/gp_track.dart                                         2593 bytes
-  lib/models/lick_preset.dart                                      6194 bytes
+  lib/models/lick_preset.dart                                      6532 bytes
   lib/models/master_bar_event.dart                                 2781 bytes
   lib/models/motif_token.dart                                        99 bytes
   lib/models/param_ranges.dart                                     1279 bytes
   lib/models/preset_migrations.dart                                1932 bytes
-  lib/models/preset_sanitizer.dart                                 7004 bytes
+  lib/models/preset_sanitizer.dart                                 6569 bytes
+  lib/models/scale_catalog.dart                                   17117 bytes
   lib/models/studio_systems.dart                                   1522 bytes
-  lib/screens/gpx_tab_screen.dart                                 20443 bytes
-  lib/screens/saved_presets_screen.dart                           36102 bytes
-  lib/screens/tab_generator_screen.dart                           63548 bytes
+  lib/screens/gpx_tab_screen.dart                                 37223 bytes
+  lib/screens/saved_presets_screen.dart                           37709 bytes
+  lib/screens/tab_generator_screen.dart                           85905 bytes
   lib/services/gp_writer_service.dart                              9340 bytes
   lib/services/gpx_parser_service.dart                            33702 bytes
   lib/services/midi_service.dart                                   4996 bytes
   lib/services/playback_scheduler.dart                            11269 bytes
   lib/services/preset_storage_service.dart                        11918 bytes
   lib/services/recent_files_service.dart                           3198 bytes
+  lib/utils/accent_grouping.dart                                   5275 bytes
   lib/utils/direction_rules.dart                                   2230 bytes
   lib/utils/field_validators.dart                                  2583 bytes
   lib/utils/gp_timeline.dart                                      16410 bytes
   lib/utils/lick_length.dart                                       2303 bytes
   lib/utils/midi_comparator.dart                                   3817 bytes
+  lib/utils/note_trainer_helper.dart                               9208 bytes
   lib/utils/nps_profile.dart                                       2666 bytes
   lib/utils/pitch_curve.dart                                       4157 bytes
   lib/utils/play_order.dart                                        3252 bytes
-  lib/utils/tab_sequence_builder.dart                             20892 bytes
+  lib/utils/studio_control_rules.dart                             13528 bytes
+  lib/utils/tab_sequence_builder.dart                             21158 bytes
   lib/utils/time_signature.dart                                    1094 bytes
-  lib/widgets/interactive_fretboard.dart                           7906 bytes
-  lib/widgets/interactive_tab_display.dart                        28046 bytes
-  lib/widgets/playback_control_bar.dart                           23020 bytes
+  lib/widgets/interactive_fretboard.dart                          10886 bytes
+  lib/widgets/interactive_tab_display.dart                        31590 bytes
+  lib/widgets/playback_control_bar.dart                           26677 bytes
   lib/widgets/gpx_viewer/gpx_recent_files_view.dart                2469 bytes
   lib/widgets/gpx_viewer/gpx_seek_bar.dart                         3765 bytes
   lib/widgets/gpx_viewer/gpx_track_menu.dart                       7603 bytes
-  lib/widgets/studio/formatting_section.dart                       9340 bytes
-  lib/widgets/studio/note_trainer_section.dart                     5469 bytes
+  lib/widgets/studio/formatting_section.dart                      11878 bytes
+  lib/widgets/studio/note_trainer_section.dart                     7381 bytes
   lib/widgets/studio/nps_editor.dart                               4232 bytes
-  lib/widgets/studio/pathways_section.dart                         8892 bytes
-  lib/widgets/studio/studio_components.dart                       16039 bytes
+  lib/widgets/studio/pathways_section.dart                        10431 bytes
+  lib/widgets/studio/scale_picker_field.dart                      11277 bytes
+  lib/widgets/studio/studio_components.dart                       20598 bytes
   lib/widgets/studio/studio_dialogs.dart                           4087 bytes
-  lib/widgets/studio/tab_output_section.dart                       5024 bytes
-  lib/widgets/studio/theory_section.dart                          11193 bytes
+  lib/widgets/studio/tab_output_section.dart                       5178 bytes
+  lib/widgets/studio/theory_section.dart                          15263 bytes
   linux/.gitignore                                                   18 bytes
   linux/CMakeLists.txt                                             4765 bytes
   linux/flutter/CMakeLists.txt                                     2815 bytes
@@ -196,7 +201,7 @@ d3003a2 graddle update
   packages/flutter_midi_pro/android/settings.gradle                  38 bytes
   packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/hash_key.txt     1531 bytes
   packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/.ninja_deps   151888 bytes
-  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/.ninja_log      679 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/.ninja_log     1637 bytes
   packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/CMakeCache.txt    17330 bytes
   packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/additional_project_files.txt        0 bytes
   packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/android_gradle_build.json     3510 bytes
@@ -227,7 +232,7 @@ d3003a2 graddle update
   packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/CMakeFiles/3.22.1-g37088a8/CompilerIdC/CMakeCCompilerId.c    24853 bytes
   packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/arm64-v8a/CMakeFiles/3.22.1-g37088a8/CompilerIdCXX/CMakeCXXCompilerId.cpp    24597 bytes
   packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/.ninja_deps   151412 bytes
-  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/.ninja_log      682 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/.ninja_log     1647 bytes
   packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/CMakeCache.txt    17344 bytes
   packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/additional_project_files.txt        0 bytes
   packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/android_gradle_build.json     3554 bytes
@@ -258,7 +263,7 @@ d3003a2 graddle update
   packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/CMakeFiles/3.22.1-g37088a8/CompilerIdC/CMakeCCompilerId.c    24853 bytes
   packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/armeabi-v7a/CMakeFiles/3.22.1-g37088a8/CompilerIdCXX/CMakeCXXCompilerId.cpp    24597 bytes
   packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/.ninja_deps   151728 bytes
-  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/.ninja_log      667 bytes
+  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/.ninja_log     1607 bytes
   packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/CMakeCache.txt    17309 bytes
   packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/additional_project_files.txt        0 bytes
   packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/android_gradle_build.json     3444 bytes
@@ -268,15 +273,10 @@ d3003a2 graddle update
   packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/cmake_install.cmake     1901 bytes
   packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/compile_commands.json     1010 bytes
   packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/metadata_generation_command.txt     1380 bytes
-  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/prefab_config.json       40 bytes
-  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/symbol_folder_index.txt      127 bytes
-  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/.cmake/api/v1/query/client-agp/cache-v2        0 bytes
-  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/.cmake/api/v1/query/client-agp/cmakeFiles-v1        0 bytes
-  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/.cmake/api/v1/query/client-agp/codemodel-v2        0 bytes
-  ... (164 additional files omitted from tree)
+  ... (179 additional files omitted from tree)
 ```
 
-## Source & Config Snapshot (15/79 files, mode=sliced)
+## Source & Config Snapshot (15/94 files, mode=sliced)
 ### `pubspec.yaml` (661 bytes, 36 lines)
 ```yaml
     1: name: tab_generator
@@ -563,189 +563,189 @@ d3003a2 graddle update
    14: 6. Repeat this loop autonomously until `evaluate.py` exits with code 0.
 ```
 
-### `lib/scale_engine.dart` (16536 bytes, 449 lines)
+### `lib/scale_engine.dart` (16143 bytes, 440 lines)
 ```dart
-    1: import 'dart:math';
-    2: 
-    3: /// How well a notes-per-string run matches what was asked for.
-    4: ///
-    5: /// The run is built upward in pitch from the lowest requested string and stops
-    6: /// at fret 24, so a high start fret can leave strings short. A profile with too
-    7: /// few notes for the string spacing can also skip scale notes between strings.
-    8: class NpsFit {
-    9:   /// String number -> notes asked for.
-   10:   final Map<int, int> requested;
-   11: 
-   12:   /// String number -> notes actually produced.
-   13:   final Map<int, int> generated;
+    1: // [atomic:stage2_scale_catalog]
+    2: import 'dart:math';
+    3: 
+    4: import 'models/scale_catalog.dart';
+    5: 
+    6: /// How well a notes-per-string run matches what was asked for.
+    7: ///
+    8: /// The run is built upward in pitch from the lowest requested string and stops
+    9: /// at fret 24, so a high start fret can leave strings short. A profile with too
+   10: /// few notes for the string spacing can also skip scale notes between strings.
+   11: class NpsFit {
+   12:   /// String number -> notes asked for.
+   13:   final Map<int, int> requested;
    14: 
-   15:   /// One entry per place where scale notes are skipped between two strings:
-   16:   /// `[lowerPitchedString, higherPitchedString, skippedScaleNotes]`.
-   17:   final List<List<int>> gaps;
-   18: 
-   19:   const NpsFit(this.requested, this.generated, this.gaps);
-   20: 
-   21:   int get requestedTotal => requested.values.fold(0, (int a, int b) => a + b);
-   22:   int get generatedTotal => generated.values.fold(0, (int a, int b) => a + b);
-   23:   bool get isShort => generatedTotal < requestedTotal;
-   24:   bool get hasGaps => gaps.isNotEmpty;
-   25:   int get skippedTotal => gaps.fold(0, (int a, List<int> g) => a + g[2]);
-   26: 
-   27:   /// Strings that got fewer notes than requested, lowest number first.
-   28:   List<int> get shortStrings => [
-   29:         for (final MapEntry<int, int> e in requested.entries)
-   30:           if ((generated[e.key] ?? 0) < e.value) e.key
-   31:       ]..sort();
-   32: }
-   33: 
-   34: /// How the motif builder's tokens land on the strings of the current position.
-   35: /// A token such as L4 asks for the 4th note of a string; when that string has
-   36: /// fewer notes the generator repeats the string's last note.
-   37: class MotifFit {
-   38:   /// Notes the motif produces over all string pairs.
-   39:   final int total;
-   40: 
-   41:   /// How many of them repeat a string's last note because the string is short.
-   42:   final int clamped;
+   15:   /// String number -> notes actually produced.
+   16:   final Map<int, int> generated;
+   17: 
+   18:   /// One entry per place where scale notes are skipped between two strings:
+   19:   /// `[lowerPitchedString, higherPitchedString, skippedScaleNotes]`.
+   20:   final List<List<int>> gaps;
+   21: 
+   22:   const NpsFit(this.requested, this.generated, this.gaps);
+   23: 
+   24:   int get requestedTotal => requested.values.fold(0, (int a, int b) => a + b);
+   25:   int get generatedTotal => generated.values.fold(0, (int a, int b) => a + b);
+   26:   bool get isShort => generatedTotal < requestedTotal;
+   27:   bool get hasGaps => gaps.isNotEmpty;
+   28:   int get skippedTotal => gaps.fold(0, (int a, List<int> g) => a + g[2]);
+   29: 
+   30:   /// Strings that got fewer notes than requested, lowest number first.
+   31:   List<int> get shortStrings => [
+   32:         for (final MapEntry<int, int> e in requested.entries)
+   33:           if ((generated[e.key] ?? 0) < e.value) e.key
+   34:       ]..sort();
+   35: }
+   36: 
+   37: /// How the motif builder's tokens land on the strings of the current position.
+   38: /// A token such as L4 asks for the 4th note of a string; when that string has
+   39: /// fewer notes the generator repeats the string's last note.
+   40: class MotifFit {
+   41:   /// Notes the motif produces over all string pairs.
+   42:   final int total;
    43: 
-   44:   /// The tokens that were clamped somewhere, e.g. ["L4", "H4"].
-   45:   final List<String> clampedTokens;
+   44:   /// How many of them repeat a string's last note because the string is short.
+   45:   final int clamped;
    46: 
-   47:   const MotifFit(this.total, this.clamped, this.clampedTokens);
-   48: }
+   47:   /// The tokens that were clamped somewhere, e.g. ["L4", "H4"].
+   48:   final List<String> clampedTokens;
    49: 
-   50: class ScaleEngine {
-   51:   final Map<String, int> noteMap = {
-   52:     'C': 0, 'C#': 1, 'D': 2, 'D#': 3, 'E': 4, 'F': 5,
-   53:     'F#': 6, 'G': 7, 'G#': 8, 'A': 9, 'A#': 10, 'B': 11
-   54:   };
-   55: 
-   56:   final Map<String, List<int>> scaleFormulas = {
-   57:     'Minor Pentatonic': [0, 3, 5, 7, 10],
-   58:     'Major Pentatonic': [0, 2, 4, 7, 9],
-   59:     'Blues Scale': [0, 3, 5, 6, 7, 10],
-   60:     'Natural Minor': [0, 2, 3, 5, 7, 8, 10],
-   61:     'Major (Ionian)': [0, 2, 4, 5, 7, 9, 11],
-   62:     'Harmonic Minor': [0, 2, 3, 5, 7, 8, 11],
-   63:     'Melodic Minor': [0, 2, 3, 5, 7, 9, 11],
-   64:     'Harmonic Major': [0, 2, 4, 5, 7, 8, 11],
-   65:     'Phrygian Dominant': [0, 1, 4, 5, 7, 8, 10],
-   66:     'Dorian': [0, 2, 3, 5, 7, 9, 10],
-   67:     'Mixolydian': [0, 2, 4, 5, 7, 9, 10]
+   50:   const MotifFit(this.total, this.clamped, this.clampedTokens);
+   51: }
+   52: 
+   53: class ScaleEngine {
+   54:   final Map<String, int> noteMap = {
+   55:     'C': 0, 'C#': 1, 'D': 2, 'D#': 3, 'E': 4, 'F': 5,
+   56:     'F#': 6, 'G': 7, 'G#': 8, 'A': 9, 'A#': 10, 'B': 11
+   57:   };
+   58: 
+   59:   final Map<String, List<int>> scaleFormulas = ScaleCatalog.formulas;
+   60: 
+   61:   Map<int, int> openStrings = {1: 64, 2: 59, 3: 55, 4: 50, 5: 45, 6: 40};
+   62: 
+   63:   final Map<String, Map<int, int>> tunings = {
+   64:     'Standard E': {1: 64, 2: 59, 3: 55, 4: 50, 5: 45, 6: 40},
+   65:     'Drop D': {1: 64, 2: 59, 3: 55, 4: 50, 5: 45, 6: 38},
+   66:     'Eb Standard': {1: 63, 2: 58, 3: 54, 4: 49, 5: 44, 6: 39},
+   67:     'D Standard': {1: 62, 2: 57, 3: 53, 4: 48, 5: 43, 6: 38},
    68:   };
    69: 
-   70:   Map<int, int> openStrings = {1: 64, 2: 59, 3: 55, 4: 50, 5: 45, 6: 40};
-   71: 
-   72:   final Map<String, Map<int, int>> tunings = {
-   73:     'Standard E': {1: 64, 2: 59, 3: 55, 4: 50, 5: 45, 6: 40},
-   74:     'Drop D': {1: 64, 2: 59, 3: 55, 4: 50, 5: 45, 6: 38},
-   75:     'Eb Standard': {1: 63, 2: 58, 3: 54, 4: 49, 5: 44, 6: 39},
-   76:     'D Standard': {1: 62, 2: 57, 3: 53, 4: 48, 5: 43, 6: 38},
-   77:   };
+   70:   /// Switches the open-string pitches used by every generator below.
+   71:   /// Returns false (and leaves the tuning unchanged) for an unknown name.
+   72:   bool setTuning(String tuningName) {
+   73:     final t = tunings[tuningName];
+   74:     if (t == null) return false;
+   75:     openStrings = t;
+   76:     return true;
+   77:   }
    78: 
-   79:   /// Switches the open-string pitches used by every generator below.
-   80:   /// Returns false (and leaves the tuning unchanged) for an unknown name.
-   81:   bool setTuning(String tuningName) {
-   82:     final t = tunings[tuningName];
-   83:     if (t == null) return false;
-   84:     openStrings = t;
-   85:     return true;
-   86:   }
-   87: 
-   88:   Map<int, List<int>> getScaleNotesBox(String key, String scale, int startFret, List<int> targetStrings) {
-   89:     int rootPc = noteMap[key] ?? 0;
-   90:     List<int> scalePcs = (scaleFormulas[scale] ?? []).map((step) => (rootPc + step) % 12).toList();
-   91: 
-   92:     Map<int, List<int>> boxDict = {};
-   93:     for (int stringNum in targetStrings) {
-   94:       int openMidi = openStrings[stringNum]!;
-   95:       List<int> stringFrets = [];
-   96:       for (int fret = startFret; fret < startFret + 4; fret++) {
-   97:         if (fret <= 24 && scalePcs.contains((openMidi + fret) % 12)) stringFrets.add(fret);
-   98:       }
-   99:       boxDict[stringNum] = stringFrets;
-  100:     }
-  101:     return boxDict;
-  102:   }
-  103: 
-  104:   Map<int, List<int>> getScaleNotes3NPS(String key, String scale, int startFret, List<int> targetStrings) {
-  105:     return _buildAscendingNPSBox(key, scale, startFret, targetStrings, List.filled(6, 3));
-  106:   }
-  107: 
-  108:   Map<int, List<int>> getScaleNotesCustomNPS(String key, String scale, int startFret, List<int> targetStrings, List<int> npsProfile) {
-  109:     return _buildAscendingNPSBox(key, scale, startFret, targetStrings, npsProfile);
-  110:   }
-  111: 
-  112:   Map<int, List<int>> _buildAscendingNPSBox(String key, String scale, int startFret, List<int> targetStrings, List<int> npsProfile) {
-  113:     int rootPc = noteMap[key] ?? 0;
-  114:     List<int> scalePcs = (scaleFormulas[scale] ?? []).map((step) => (rootPc + step) % 12).toList();
-  115:     Map<int, List<int>> boxDict = {};
-  116:     int lastMinPitch = -1;
+   79:   Map<int, List<int>> getScaleNotesBox(String key, String scale, int startFret, List<int> targetStrings) {
+   80:     int rootPc = noteMap[key] ?? 0;
+   81:     List<int> scalePcs = (scaleFormulas[scale] ?? []).map((step) => (rootPc + step) % 12).toList();
+   82: 
+   83:     Map<int, List<int>> boxDict = {};
+   84:     for (int stringNum in targetStrings) {
+   85:       int openMidi = openStrings[stringNum]!;
+   86:       List<int> stringFrets = [];
+   87:       for (int fret = startFret; fret < startFret + 4; fret++) {
+   88:         if (fret <= 24 && scalePcs.contains((openMidi + fret) % 12)) stringFrets.add(fret);
+   89:       }
+   90:       boxDict[stringNum] = stringFrets;
+   91:     }
+   92:     return boxDict;
+   93:   }
+   94: 
+   95:   Map<int, List<int>> getScaleNotes3NPS(String key, String scale, int startFret, List<int> targetStrings) {
+   96:     return _buildAscendingNPSBox(key, scale, startFret, targetStrings, List.filled(6, 3));
+   97:   }
+   98: 
+   99:   Map<int, List<int>> getScaleNotesCustomNPS(String key, String scale, int startFret, List<int> targetStrings, List<int> npsProfile) {
+  100:     return _buildAscendingNPSBox(key, scale, startFret, targetStrings, npsProfile);
+  101:   }
+  102: 
+  103:   Map<int, List<int>> _buildAscendingNPSBox(String key, String scale, int startFret, List<int> targetStrings, List<int> npsProfile) {
+  104:     int rootPc = noteMap[key] ?? 0;
+  105:     List<int> scalePcs = (scaleFormulas[scale] ?? []).map((step) => (rootPc + step) % 12).toList();
+  106:     Map<int, List<int>> boxDict = {};
+  107:     int lastMinPitch = -1;
+  108: 
+  109:     // Sorted COPY: the old `targetStrings..sort(...)` reordered the caller's list.
+  110:     final List<int> orderedStrings = List<int>.of(targetStrings)..sort((a, b) => b.compareTo(a));
+  111:     for (int stringNum in orderedStrings) {
+  112:       int openMidi = openStrings[stringNum]!;
+  113:       List<int> stringFrets = [];
+  114:       
+  115:       int fret = (lastMinPitch != -1) ? max(0, lastMinPitch + 1 - openMidi) : startFret;
+  116:       int targetNotes = npsProfile.length == 6 ? npsProfile[stringNum - 1] : 3;
   117: 
-  ... (269 middle lines omitted in --sliced mode) ...
-  387:     for (int i = 0; i < sequence.length; i++) {
-  388:       result.add(sequence[i]);
-  389:       if ((i + 1) % interval == 0) {
-  390:         for (int b = 0; b < breakLen; b++) {
-  391:           result.add([-1, -1]);
-  392:         }
-  393:       }
-  394:     }
-  395:     return result;
-  396:   }
-  397: 
-  398:   String renderAsciiTab(
-  399:     List<List<int>> noteSequence, {
-  400:     required int notesPerMeasure,
-  401:     required String rhythmLabel,
-  402:     required String nps,
-  403:     int measuresPerSystem = 1,
-  404:     int beatsPerMeasure = 4,
-  405:     int tempo = 120,
-  406:     String? timeSignatureLabel,
-  407:   }) {
-  408:     int notesPerSystem = notesPerMeasure * (measuresPerSystem <= 0 ? 999 : measuresPerSystem);
-  409:     Map<int, String> stringLabels = {1: 'e', 2: 'B', 3: 'G', 4: 'D', 5: 'A', 6: 'E'};
-  410:     
-  411:     List<String> outputLines = [
-  412:       "Tempo: $tempo BPM ($nps Notes/Sec)", 
-  413:       "Time Signature: ${timeSignatureLabel ?? '$beatsPerMeasure/4'}", 
-  414:       "Rhythm: $rhythmLabel", 
-  415:       ""
-  416:     ];
-  417: 
-  418:     for (int sysStart = 0; sysStart < noteSequence.length; sysStart += notesPerSystem) {
-  419:       int sysEnd = min(sysStart + notesPerSystem, noteSequence.length);
-  420:       List<List<int>> systemNotes = noteSequence.sublist(sysStart, sysEnd);
-  421:       
-  422:       Map<int, String> systemGrid = {for (int s = 1; s <= 6; s++) s: "${stringLabels[s]}|"};
-  423:       
-  424:       for (int idx = 0; idx < systemNotes.length; idx++) {
-  425:         var note = systemNotes[idx];
-  426:         if (idx > 0 && idx % notesPerMeasure == 0) {
-  427:           for (int s = 1; s <= 6; s++) {
-  428:             systemGrid[s] = "${systemGrid[s]}|";
-  429:           }
-  430:         }
-  431:         int colWidth = (note[0] != -1 && note[1] >= 10) ? 4 : 3;
-  432:         for (int s = 1; s <= 6; s++) {
-  433:           if (s == note[0]) {
-  434:             systemGrid[s] = "${systemGrid[s]}-${note[1]}-";
-  435:           } else {
-  436:             systemGrid[s] = systemGrid[s]! + ("-" * colWidth);
-  437:           }
-  438:         }
-  439:       }
-  440:       
-  441:       for (int s = 1; s <= 6; s++) {
-  442:         systemGrid[s] = "${systemGrid[s]}|";
-  443:         outputLines.add(systemGrid[s]!);
-  444:       }
-  445:       outputLines.add("");
-  446:     }
-  447:     return outputLines.join("\n");
-  448:   }
-  449: }
+  ... (260 middle lines omitted in --sliced mode) ...
+  378:     for (int i = 0; i < sequence.length; i++) {
+  379:       result.add(sequence[i]);
+  380:       if ((i + 1) % interval == 0) {
+  381:         for (int b = 0; b < breakLen; b++) {
+  382:           result.add([-1, -1]);
+  383:         }
+  384:       }
+  385:     }
+  386:     return result;
+  387:   }
+  388: 
+  389:   String renderAsciiTab(
+  390:     List<List<int>> noteSequence, {
+  391:     required int notesPerMeasure,
+  392:     required String rhythmLabel,
+  393:     required String nps,
+  394:     int measuresPerSystem = 1,
+  395:     int beatsPerMeasure = 4,
+  396:     int tempo = 120,
+  397:     String? timeSignatureLabel,
+  398:   }) {
+  399:     int notesPerSystem = notesPerMeasure * (measuresPerSystem <= 0 ? 999 : measuresPerSystem);
+  400:     Map<int, String> stringLabels = {1: 'e', 2: 'B', 3: 'G', 4: 'D', 5: 'A', 6: 'E'};
+  401:     
+  402:     List<String> outputLines = [
+  403:       "Tempo: $tempo BPM ($nps Notes/Sec)", 
+  404:       "Time Signature: ${timeSignatureLabel ?? '$beatsPerMeasure/4'}", 
+  405:       "Rhythm: $rhythmLabel", 
+  406:       ""
+  407:     ];
+  408: 
+  409:     for (int sysStart = 0; sysStart < noteSequence.length; sysStart += notesPerSystem) {
+  410:       int sysEnd = min(sysStart + notesPerSystem, noteSequence.length);
+  411:       List<List<int>> systemNotes = noteSequence.sublist(sysStart, sysEnd);
+  412:       
+  413:       Map<int, String> systemGrid = {for (int s = 1; s <= 6; s++) s: "${stringLabels[s]}|"};
+  414:       
+  415:       for (int idx = 0; idx < systemNotes.length; idx++) {
+  416:         var note = systemNotes[idx];
+  417:         if (idx > 0 && idx % notesPerMeasure == 0) {
+  418:           for (int s = 1; s <= 6; s++) {
+  419:             systemGrid[s] = "${systemGrid[s]}|";
+  420:           }
+  421:         }
+  422:         int colWidth = (note[0] != -1 && note[1] >= 10) ? 4 : 3;
+  423:         for (int s = 1; s <= 6; s++) {
+  424:           if (s == note[0]) {
+  425:             systemGrid[s] = "${systemGrid[s]}-${note[1]}-";
+  426:           } else {
+  427:             systemGrid[s] = systemGrid[s]! + ("-" * colWidth);
+  428:           }
+  429:         }
+  430:       }
+  431:       
+  432:       for (int s = 1; s <= 6; s++) {
+  433:         systemGrid[s] = "${systemGrid[s]}|";
+  434:         outputLines.add(systemGrid[s]!);
+  435:       }
+  436:       outputLines.add("");
+  437:     }
+  438:     return outputLines.join("\n");
+  439:   }
+  440: }
 ```
 
 ### `lib/models/gp_beat.dart` (1298 bytes, 47 lines)
@@ -1127,116 +1127,120 @@ d3003a2 graddle update
    83: }
 ```
 
-### `lib/models/lick_preset.dart` (6194 bytes, 108 lines)
+### `lib/models/lick_preset.dart` (6532 bytes, 112 lines)
 ```dart
-    1: import 'preset_migrations.dart';
-    2: import 'studio_systems.dart';
-    3: 
-    4: class LickPreset {
-    5:   final String id, name, key, scale, tuning, system, fragment, customNps, pathway, direction, motifString, rhythm, customRhythmString, customAccentString, manualTabString, timeSignature, tabOutput;
-    6:   final int startFret, tempo, measuresPerLine, breakInterval, breakLength, endRests, instrumentIndex, patternMultiplier;
-    7:   final DateTime createdAt;
-    8: 
-    9:   LickPreset({
-   10:     required this.id, required this.name, required this.key, required this.scale, required this.tuning,
-   11:     required this.system, required this.fragment, required this.customNps, required this.startFret, required this.pathway,
-   12:     required this.direction, required this.motifString, required this.rhythm, required this.customRhythmString,
-   13:     required this.customAccentString, required this.manualTabString, required this.timeSignature,
-   14:     required this.tempo, required this.measuresPerLine, required this.breakInterval,
-   15:     required this.breakLength, required this.endRests, required this.tabOutput, required this.instrumentIndex,
-   16:     required this.patternMultiplier, required this.createdAt
-   17:   });
-   18: 
-   19:   LickPreset copyWith({
-   20:     String? id, String? name, String? key, String? scale, String? tuning, String? system, String? fragment,
-   21:     String? customNps, int? startFret, String? pathway, String? direction, String? motifString, String? rhythm,
-   22:     String? customRhythmString, String? customAccentString, String? manualTabString, String? timeSignature,
-   23:     int? tempo, int? measuresPerLine, int? breakInterval, int? breakLength, int? endRests, String? tabOutput,
-   24:     int? instrumentIndex, int? patternMultiplier, DateTime? createdAt,
-   25:   }) => LickPreset(
-   26:     id: id ?? this.id, name: name ?? this.name, key: key ?? this.key, scale: scale ?? this.scale,
-   27:     tuning: tuning ?? this.tuning, system: system ?? this.system, fragment: fragment ?? this.fragment,
-   28:     customNps: customNps ?? this.customNps, startFret: startFret ?? this.startFret, pathway: pathway ?? this.pathway,
-   29:     direction: direction ?? this.direction, motifString: motifString ?? this.motifString, rhythm: rhythm ?? this.rhythm,
-   30:     customRhythmString: customRhythmString ?? this.customRhythmString,
-   31:     customAccentString: customAccentString ?? this.customAccentString,
-   32:     manualTabString: manualTabString ?? this.manualTabString, timeSignature: timeSignature ?? this.timeSignature,
-   33:     tempo: tempo ?? this.tempo, measuresPerLine: measuresPerLine ?? this.measuresPerLine,
-   34:     breakInterval: breakInterval ?? this.breakInterval, breakLength: breakLength ?? this.breakLength,
-   35:     endRests: endRests ?? this.endRests, tabOutput: tabOutput ?? this.tabOutput,
-   36:     instrumentIndex: instrumentIndex ?? this.instrumentIndex,
-   37:     patternMultiplier: patternMultiplier ?? this.patternMultiplier, createdAt: createdAt ?? this.createdAt,
-   38:   );
-   39: 
-   40:   static const int minTempo = 40;
-   41:   static const int maxTempo = 300;
+    1: // [atomic:option4_stage1_accent_grouping]
+    2: import '../utils/accent_grouping.dart';
+    3: import 'preset_migrations.dart';
+    4: import 'studio_systems.dart';
+    5: 
+    6: class LickPreset {
+    7:   final String id, name, key, scale, tuning, system, fragment, customNps, pathway, direction, motifString, rhythm, customRhythmString, customAccentString, accentGrouping, manualTabString, timeSignature, tabOutput;
+    8:   final int startFret, tempo, measuresPerLine, breakInterval, breakLength, endRests, instrumentIndex, patternMultiplier;
+    9:   final DateTime createdAt;
+   10: 
+   11:   LickPreset({
+   12:     required this.id, required this.name, required this.key, required this.scale, required this.tuning,
+   13:     required this.system, required this.fragment, required this.customNps, required this.startFret, required this.pathway,
+   14:     required this.direction, required this.motifString, required this.rhythm, required this.customRhythmString,
+   15:     required this.customAccentString, this.accentGrouping = AccentGrouping.autoLick, required this.manualTabString, required this.timeSignature,
+   16:     required this.tempo, required this.measuresPerLine, required this.breakInterval,
+   17:     required this.breakLength, required this.endRests, required this.tabOutput, required this.instrumentIndex,
+   18:     required this.patternMultiplier, required this.createdAt
+   19:   });
+   20: 
+   21:   LickPreset copyWith({
+   22:     String? id, String? name, String? key, String? scale, String? tuning, String? system, String? fragment,
+   23:     String? customNps, int? startFret, String? pathway, String? direction, String? motifString, String? rhythm,
+   24:     String? customRhythmString, String? customAccentString, String? accentGrouping, String? manualTabString, String? timeSignature,
+   25:     int? tempo, int? measuresPerLine, int? breakInterval, int? breakLength, int? endRests, String? tabOutput,
+   26:     int? instrumentIndex, int? patternMultiplier, DateTime? createdAt,
+   27:   }) => LickPreset(
+   28:     id: id ?? this.id, name: name ?? this.name, key: key ?? this.key, scale: scale ?? this.scale,
+   29:     tuning: tuning ?? this.tuning, system: system ?? this.system, fragment: fragment ?? this.fragment,
+   30:     customNps: customNps ?? this.customNps, startFret: startFret ?? this.startFret, pathway: pathway ?? this.pathway,
+   31:     direction: direction ?? this.direction, motifString: motifString ?? this.motifString, rhythm: rhythm ?? this.rhythm,
+   32:     customRhythmString: customRhythmString ?? this.customRhythmString,
+   33:     customAccentString: customAccentString ?? this.customAccentString,
+   34:     accentGrouping: accentGrouping ?? this.accentGrouping,
+   35:     manualTabString: manualTabString ?? this.manualTabString, timeSignature: timeSignature ?? this.timeSignature,
+   36:     tempo: tempo ?? this.tempo, measuresPerLine: measuresPerLine ?? this.measuresPerLine,
+   37:     breakInterval: breakInterval ?? this.breakInterval, breakLength: breakLength ?? this.breakLength,
+   38:     endRests: endRests ?? this.endRests, tabOutput: tabOutput ?? this.tabOutput,
+   39:     instrumentIndex: instrumentIndex ?? this.instrumentIndex,
+   40:     patternMultiplier: patternMultiplier ?? this.patternMultiplier, createdAt: createdAt ?? this.createdAt,
+   41:   );
    42: 
-   43:   /// Returns a copy of this preset with an updated [tempo].
-   44:   LickPreset updateTempo(int newTempo) => copyWith(tempo: newTempo);
+   43:   static const int minTempo = 40;
+   44:   static const int maxTempo = 300;
    45: 
    46:   /// Returns a copy of this preset with an updated [tempo].
-   47:   LickPreset copyWithTempo(int newTempo) => copyWith(tempo: newTempo);
+   47:   LickPreset updateTempo(int newTempo) => copyWith(tempo: newTempo);
    48: 
-   49:   Map<String, dynamic> toJson() => {
-   50:     'id': id, 'name': name, 'key': key, 'scale': scale, 'tuning': tuning, 'system': system,
-   51:     'fragment': fragment, 'customNps': customNps, 'startFret': startFret, 'pathway': pathway, 'direction': direction,
-   52:     'motifString': motifString, 'rhythm': rhythm, 'customRhythmString': customRhythmString,
-   53:     'customAccentString': customAccentString, 'manualTabString': manualTabString, 'timeSignature': timeSignature,
-   54:     'tempo': tempo, 'measuresPerLine': measuresPerLine, 'breakInterval': breakInterval,
-   55:     'breakLength': breakLength, 'endRests': endRests, 'tabOutput': tabOutput, 'instrumentIndex': instrumentIndex,
-   56:     'patternMultiplier': patternMultiplier, 'createdAt': createdAt.toIso8601String(),
-   57:     PresetMigrations.versionKey: PresetMigrations.currentVersion,
-   58:   };
-   59: 
-   60:   // Every field is read defensively: a value of the wrong type (hand-edited or
-   61:   // imported JSON) falls back to the default instead of throwing a TypeError.
-   62:   static String _s(Map<String, dynamic> j, String k, String d) {
-   63:     final v = j[k];
-   64:     return v is String ? v : d;
-   65:   }
-   66: 
-   67:   static int _i(Map<String, dynamic> j, String k, int d) {
-   68:     final v = j[k];
-   69:     if (v is int) return v;
-   70:     if (v is num) return v.toInt();
-   71:     if (v is String) return int.tryParse(v) ?? d;
-   72:     return d;
-   73:   }
-   74: 
-   75:   factory LickPreset.fromJson(Map<String, dynamic> raw) {
-   76:     // Old files are upgraded first (see PresetMigrations), then read defensively.
-   77:     final Map<String, dynamic> json = PresetMigrations.migrate(raw);
-   78:     final rawRhythm = _s(json, 'rhythm', 'Straight 16ths');
-   79:     return LickPreset(
-   80:       id: _s(json, 'id', ''),
-   81:       name: _s(json, 'name', ''),
-   82:       key: _s(json, 'key', 'C'),
-   83:       scale: _s(json, 'scale', 'Minor Pentatonic'),
-   84:       tuning: _s(json, 'tuning', 'Standard E'),
-   85:       system: StudioSystems.migrate(_s(json, 'system', StudioSystems.fretWindow)),
-   86:       fragment: _s(json, 'fragment', 'Full 6 Strings'),
-   87:       customNps: _s(json, 'customNps', '3,3,3,3,3,3'),
-   88:       startFret: _i(json, 'startFret', 5),
-   89:       pathway: _s(json, 'pathway', 'Straight Linear'),
-   90:       direction: _s(json, 'direction', 'Ascend -> Descend'),
-   91:       motifString: _s(json, 'motifString', ''),
-   92:       rhythm: rawRhythm == '16th' ? 'Straight 16ths' : rawRhythm,
-   93:       customRhythmString: _s(json, 'customRhythmString', '16,16,8'),
-   94:       customAccentString: _s(json, 'customAccentString', '1,0,0,0'),
-   95:       manualTabString: _s(json, 'manualTabString', '6:5, 6:8, 5:5, 5:7'),
-   96:       timeSignature: _s(json, 'timeSignature', 'Auto'),
-   97:       tempo: _i(json, 'tempo', 120),
-   98:       measuresPerLine: _i(json, 'measuresPerLine', 1),
-   99:       breakInterval: _i(json, 'breakInterval', 0),
-  100:       breakLength: _i(json, 'breakLength', 4),
-  101:       endRests: _i(json, 'endRests', 0),
-  102:       tabOutput: _s(json, 'tabOutput', ''),
-  103:       instrumentIndex: _i(json, 'instrumentIndex', 27),
-  104:       patternMultiplier: _i(json, 'patternMultiplier', 1),
-  105:       createdAt: DateTime.tryParse(_s(json, 'createdAt', '')) ?? DateTime.now(),
-  106:     );
-  107:   }
-  108: }
+   49:   /// Returns a copy of this preset with an updated [tempo].
+   50:   LickPreset copyWithTempo(int newTempo) => copyWith(tempo: newTempo);
+   51: 
+   52:   Map<String, dynamic> toJson() => {
+   53:     'id': id, 'name': name, 'key': key, 'scale': scale, 'tuning': tuning, 'system': system,
+   54:     'fragment': fragment, 'customNps': customNps, 'startFret': startFret, 'pathway': pathway, 'direction': direction,
+   55:     'motifString': motifString, 'rhythm': rhythm, 'customRhythmString': customRhythmString,
+   56:     'customAccentString': customAccentString, 'accentGrouping': accentGrouping, 'manualTabString': manualTabString, 'timeSignature': timeSignature,
+   57:     'tempo': tempo, 'measuresPerLine': measuresPerLine, 'breakInterval': breakInterval,
+   58:     'breakLength': breakLength, 'endRests': endRests, 'tabOutput': tabOutput, 'instrumentIndex': instrumentIndex,
+   59:     'patternMultiplier': patternMultiplier, 'createdAt': createdAt.toIso8601String(),
+   60:     PresetMigrations.versionKey: PresetMigrations.currentVersion,
+   61:   };
+   62: 
+   63:   // Every field is read defensively: a value of the wrong type (hand-edited or
+   64:   // imported JSON) falls back to the default instead of throwing a TypeError.
+   65:   static String _s(Map<String, dynamic> j, String k, String d) {
+   66:     final v = j[k];
+   67:     return v is String ? v : d;
+   68:   }
+   69: 
+   70:   static int _i(Map<String, dynamic> j, String k, int d) {
+   71:     final v = j[k];
+   72:     if (v is int) return v;
+   73:     if (v is num) return v.toInt();
+   74:     if (v is String) return int.tryParse(v) ?? d;
+   75:     return d;
+   76:   }
+   77: 
+   78:   factory LickPreset.fromJson(Map<String, dynamic> raw) {
+   79:     // Old files are upgraded first (see PresetMigrations), then read defensively.
+   80:     final Map<String, dynamic> json = PresetMigrations.migrate(raw);
+   81:     final rawRhythm = _s(json, 'rhythm', 'Straight 16ths');
+   82:     return LickPreset(
+   83:       id: _s(json, 'id', ''),
+   84:       name: _s(json, 'name', ''),
+   85:       key: _s(json, 'key', 'C'),
+   86:       scale: _s(json, 'scale', 'Minor Pentatonic'),
+   87:       tuning: _s(json, 'tuning', 'Standard E'),
+   88:       system: StudioSystems.migrate(_s(json, 'system', StudioSystems.fretWindow)),
+   89:       fragment: _s(json, 'fragment', 'Full 6 Strings'),
+   90:       customNps: _s(json, 'customNps', '3,3,3,3,3,3'),
+   91:       startFret: _i(json, 'startFret', 5),
+   92:       pathway: _s(json, 'pathway', 'Straight Linear'),
+   93:       direction: _s(json, 'direction', 'Ascend -> Descend'),
+   94:       motifString: _s(json, 'motifString', ''),
+   95:       rhythm: rawRhythm == '16th' ? 'Straight 16ths' : rawRhythm,
+   96:       customRhythmString: _s(json, 'customRhythmString', '16,16,8'),
+   97:       customAccentString: _s(json, 'customAccentString', '1,0,0,0'),
+   98:       accentGrouping: _s(json, 'accentGrouping', AccentGrouping.autoLick),
+   99:       manualTabString: _s(json, 'manualTabString', '6:5, 6:8, 5:5, 5:7'),
+  100:       timeSignature: _s(json, 'timeSignature', 'Auto'),
+  101:       tempo: _i(json, 'tempo', 120),
+  102:       measuresPerLine: _i(json, 'measuresPerLine', 1),
+  103:       breakInterval: _i(json, 'breakInterval', 0),
+  104:       breakLength: _i(json, 'breakLength', 4),
+  105:       endRests: _i(json, 'endRests', 0),
+  106:       tabOutput: _s(json, 'tabOutput', ''),
+  107:       instrumentIndex: _i(json, 'instrumentIndex', 27),
+  108:       patternMultiplier: _i(json, 'patternMultiplier', 1),
+  109:       createdAt: DateTime.tryParse(_s(json, 'createdAt', '')) ?? DateTime.now(),
+  110:     );
+  111:   }
+  112: }
 ```
 
 ### `lib/models/master_bar_event.dart` (2781 bytes, 86 lines)

@@ -1,3 +1,4 @@
+// [atomic:trainer_selection_stage1]
 // [atomic:patch_stage_a]
 import 'package:flutter/material.dart';
 import '../../models/gp_beat.dart';
@@ -13,6 +14,7 @@ class TabOutputSection extends StatefulWidget {
   final int measuresPerLine;
   final int selectionStart;
   final int selectionEnd;
+  final int trainerEndIndex;
   final String selectedTuning;
   final Function(int) onBeatTapped;
 
@@ -27,6 +29,7 @@ class TabOutputSection extends StatefulWidget {
     required this.measuresPerLine,
     required this.selectionStart,
     required this.selectionEnd,
+    this.trainerEndIndex = -1,
     required this.selectedTuning,
     required this.onBeatTapped,
   });
@@ -123,6 +126,7 @@ class _TabOutputSectionState extends State<TabOutputSection> {
                 playingIndexNotifier: _localPlayingNotifier,
                 selectionStart: widget.selectionStart,
                 selectionEnd: widget.selectionEnd,
+                trainerEndIndex: widget.trainerEndIndex,
                 tuningStr: widget.selectedTuning,
                 onBeatTapped: widget.onBeatTapped,
               ),

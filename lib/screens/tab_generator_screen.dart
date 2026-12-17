@@ -1,3 +1,10 @@
+// [atomic:ui_honesty_stage5_of_5]
+// [atomic:policy_exclusions_stage2]
+// [atomic:extra_scales_and_greyout_rules]
+// [atomic:stage1_context_disabled_controls]
+// [atomic:trainer_gp_viewer_stage2]
+// [atomic:trainer_selection_stage1]
+// [atomic:option4_stage2_accent_grouping_ui]
 // [atomic:dynamic_fret_label]
 // [atomic:patch_stage_c]
 // [atomic:patch_stage_b]
@@ -22,8 +29,11 @@ import '../utils/direction_rules.dart';
 import '../utils/field_validators.dart';
 import '../services/gp_writer_service.dart';
 import '../utils/gp_timeline.dart';
+import '../utils/accent_grouping.dart';
 import '../utils/lick_length.dart';
 import '../utils/time_signature.dart';
+import '../utils/note_trainer_helper.dart';
+import '../utils/studio_control_rules.dart';
 import '../utils/nps_profile.dart';
 import '../utils/tab_sequence_builder.dart';
 import '../widgets/interactive_fretboard.dart';
@@ -100,6 +110,7 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
   bool _isTrainerEnabled = false;
   int _trainerNoteCount = 1;
   int _fullSequenceNoteCount = 0;
+  final ValueNotifier<int> _gpTrainerOpenSignal = ValueNotifier<int>(0);
 
   final ScrollController _fretboardScrollController = ScrollController();
   final ValueNotifier<Map<String, dynamic>?> _activeNoteNotifier = ValueNotifier(null);
@@ -107,6 +118,22 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
   int _selectionStart = -1;
   int _selectionEnd = -1;
   int? _tapAnchorIndex;
+
+  bool get _hasSelectedGroup =>
+      _selectionStart != -1 &&
+      _selectionEnd != -1 &&
+      _selectionStart != _selectionEnd;
+
+  NoteTrainerRange? get _activeStudioTrainerRange {
+    if (_selectedSystem == StudioSystems.manual || _currentSequence.isEmpty) {
+      return null;
+    }
+    return NoteTrainerHelper.fromStudioScope(
+      _currentSequence,
+      selectionStart: _selectionStart,
+      selectionEnd: _selectionEnd,
+    );
+  }
 
   int _selectedInstrumentIndex = 27;
 
@@ -139,6 +166,10 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
   /// short string's last note.
   int? _motifPaletteSize;
   String? _motifWarning;
+  int? _baseNoteCountForRules;
+  Map<int, Set<int>> _activeBoxFrets = const {};
+  Map<int, Set<int>> _manualAuthoredFrets = const {};
+  bool _hasCompletedInitialLoad = false;
   final TextEditingController _manualTabController = TextEditingController(text: "6:5, 6:8, 5:5, 5:7");
   String _manualSelectedDuration = "16th";
 
@@ -155,6 +186,7 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
   int _tempo = 120;
   String _selectedRhythmPattern = "Straight 16ths";
   String _selectedTimeSignature = "Auto";
+  String _selectedAccentGrouping = AccentGrouping.autoLick;
 
   final TextEditingController _customRhythmController = TextEditingController(text: "16,16,8");
   final TextEditingController _customAccentController = TextEditingController(text: "1,0,0,0");
@@ -187,6 +219,18 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
         pathway: _selectedPathway,
         motifTokens: _motifTokens.length,
         indexCount: LickLength.countTokens(_customSequenceController.text),
+      );
+
+  int? get _accentTargetLength => AccentGrouping.targetLength(
+        mode: _selectedAccentGrouping,
+        system: _selectedSystem,
+        pathway: _selectedPathway,
+        motifTokens: _motifTokens.length,
+        indexCount: LickLength.countTokens(_customSequenceController.text),
+        timeSignature: _selectedTimeSignature,
+        customNps: _customNpsProfile,
+        startString: _startString,
+        endString: _endString,
       );
 
   /// Notes in one bar when the time signature is "Auto" and the pathway defines
@@ -233,6 +277,29 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
     if (_isPlaying || _isPreviewPlaying || _scheduler.isRunning) {
       _stopPlayback();
     }
+  }
+
+  void _openGpViewerTrainer() {
+    _midiService.stopAllPlayback();
+    _gpTrainerOpenSignal.value++;
+    _pageController.animateToPage(
+      2,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+    );
+  }
+
+  void _openStudioTrainer() {
+    _midiService.stopAllPlayback();
+    setState(() {
+      _isTabExpanded = true;
+      _isTrainerExpanded = true;
+    });
+    _pageController.animateToPage(
+      0,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+    );
   }
 
   void _cancelAuditionNotes() {
@@ -289,6 +356,7 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
     _pageController.dispose();
     _fretboardScrollController.dispose();
     _activeNoteNotifier.dispose();
+    _gpTrainerOpenSignal.dispose();
     _customRhythmController.dispose();
     _customAccentController.dispose();
     _customSequenceController.dispose();
@@ -340,12 +408,29 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
     final bool? before = DirectionRules.stringsAscend(_startString, _endString);
     final bool? after = DirectionRules.stringsAscend(start, end);
     final bool flipped = before != null && after != null && before != after;
+    final String prevPathway = _selectedPathway;
+    final String nextPathway = StudioControlRules.resolvePathway(
+      current: _selectedPathway,
+      system: _selectedSystem,
+      startString: start,
+      endString: end,
+    );
     setState(() {
       _startString = start;
       _endString = end;
-      _selectedDirection = DirectionRules.matching(_selectedDirection, start, end);
+      _selectedPathway = nextPathway;
+      _selectedDirection = StudioControlRules.resolveDirection(
+        current: DirectionRules.matching(_selectedDirection, start, end),
+        system: _selectedSystem,
+        startString: start,
+        endString: end,
+      );
     });
-    if (flipped && _mirrorsMotif) _mirrorMotif();
+    if (flipped && _mirrorsMotif) {
+      _mirrorMotif();
+    } else if (prevPathway != nextPathway) {
+      _showMessage('Pathway switched to "$nextPathway" (2-string motifs require two different strings).');
+    }
     _generateTab();
   }
 
@@ -415,6 +500,7 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
       motifString: _selectedPathway == "Custom Sequence (Indices)" ? _customSequenceController.text : _motifTokens.map((e) => e.value).join(','),
       rhythm: _selectedRhythmPattern, customRhythmString: _customRhythmController.text,
       customAccentString: _customAccentController.text,
+      accentGrouping: _selectedAccentGrouping,
       timeSignature: _selectedTimeSignature, tempo: _tempo,
       measuresPerLine: _measuresPerLine, breakInterval: _breakInterval,
       breakLength: _breakLength, endRests: _endRests,
@@ -440,6 +526,7 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
       timeSignatures: _timeSignatures.toSet(),
       rhythms: _rhythmPatterns.toSet(),
       instrumentIndexes: _guitarSounds.values.toSet(),
+      accentGroupings: AccentGrouping.allSet,
     );
     return PresetSanitizer.validateAndSanitize(fields).$1;
   }
@@ -466,7 +553,14 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
 
   Future<void> _saveCurrentLick() async {
     _flushGenerate();
-    String? name = await StudioDialogs.showSavePresetDialog(context, "$_selectedKey $_selectedScale Lick");
+    if (_currentSequence.isEmpty) {
+      _showMessage(StudioControlRules.emptySequenceActionReason);
+      return;
+    }
+    final String suggestedName = _selectedScale == 'Chromatic'
+        ? 'Chromatic Lick'
+        : '$_selectedKey $_selectedScale Lick';
+    String? name = await StudioDialogs.showSavePresetDialog(context, suggestedName);
     if (!mounted || name == null) return;
     setState(() => _savedPresets.insert(0, _createPresetObject(name)));
     await _storage.savePresets(_savedPresets);
@@ -477,8 +571,17 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
   void _loadPreset(LickPreset raw) {
     final LickPreset p = _sanitize(raw);
     setState(() {
-      _selectedKey = p.key; _selectedScale = p.scale; _selectedTuning = p.tuning;
       _selectedSystem = p.system; _customNpsProfile = p.customNps;
+      _selectedKey = p.key;
+      _selectedScale = StudioControlRules.resolveScaleForSystem(
+        currentScale: p.scale,
+        system: _selectedSystem,
+      );
+      _selectedTuning = p.tuning;
+      if (_selectedSystem == StudioSystems.manual) {
+        _isFretboardVisible = true;
+        _isTabExpanded = true;
+      }
       _startFret = p.startFret;
       _npsParsed = NpsProfile.parse(_customNpsProfile);
       _selectedPathway = p.pathway; _selectedDirection = p.direction;
@@ -506,6 +609,23 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
       _customRhythmController.text = p.customRhythmString;
       _customAccentController.text = p.customAccentString;
       _selectedTimeSignature = p.timeSignature; _tempo = p.tempo;
+      _selectedAccentGrouping = StudioControlRules.resolveAccentGrouping(
+        current: p.accentGrouping,
+        system: _selectedSystem,
+        timeSignature: _selectedTimeSignature,
+      );
+      _selectedPathway = StudioControlRules.resolvePathway(
+        current: _selectedPathway,
+        system: _selectedSystem,
+        startString: _startString,
+        endString: _endString,
+      );
+      _selectedDirection = StudioControlRules.resolveDirection(
+        current: _selectedDirection,
+        system: _selectedSystem,
+        startString: _startString,
+        endString: _endString,
+      );
       _measuresPerLine = p.measuresPerLine; _breakInterval = p.breakInterval;
       _patternMultiplier = p.patternMultiplier;
       _breakLength = p.breakLength; _endRests = p.endRests;
@@ -550,17 +670,21 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
   /// ("1,0,0,...") is regenerated; a pattern the user designed is padded with 0
   /// or cut, but only when the lick changed after start-up.
   void _syncAccentToLick() {
-    final int length = _lickLength;
-    final bool lickChanged = _lastSyncedLickLength != -1;
+    final int? target = _accentTargetLength;
+    if (target == null) {
+      _lastSyncedLickLength = -2;
+      return;
+    }
+    final bool targetChanged = _lastSyncedLickLength != -1 && _lastSyncedLickLength != -2;
     final String text = _customAccentController.text;
     String? next;
     if (LickLength.isAutoAccent(text)) {
-      next = LickLength.autoAccent(length);
-    } else if (lickChanged) {
-      next = LickLength.resizeAccent(text, length);
+      next = LickLength.autoAccent(target);
+    } else if (targetChanged) {
+      next = LickLength.resizeAccent(text, target);
     }
     if (next != null && next != text) _customAccentController.text = next;
-    _lastSyncedLickLength = length;
+    _lastSyncedLickLength = target;
   }
 
   // --- Debounced regeneration ---
@@ -627,24 +751,79 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
   void _generateTab({bool stopPlayback = true}) {
     if (stopPlayback) _stopPlayback();
 
-    if (_lickLength != _lastSyncedLickLength) _syncAccentToLick();
+    final int desiredAccentSync = _accentTargetLength ?? -2;
+    if (desiredAccentSync != _lastSyncedLickLength) _syncAccentToLick();
     LickPreset currentState = _createPresetObject("temp");
 
-    // The builder switches the engine to the preset's tuning itself, so the
-    // generated frets always match the tuning that is selected right now.
-    final bool trainerRequested =
-        _isTrainerEnabled && _selectedSystem != StudioSystems.manual;
+    // Always build the full sequence so Copy Output, Save Preset, and the tab
+    // view remain complete even while Note-by-Note Trainer slices audio.
     List<List<int>> sequence = _builder.buildSequenceForPreset(
       currentState,
       selectionStart: _selectionStart,
       selectionEnd: _selectionEnd,
-      maxNotes: trainerRequested ? max(1, _trainerNoteCount) : null,
     );
+
+    final int? flattenedBaseCount = _selectedSystem == StudioSystems.manual
+        ? null
+        : _builder.lastFlattenedNoteCount;
+    String? autoFallbackNotice;
+    if (flattenedBaseCount != null) {
+      final String resolvedPathway = StudioControlRules.resolvePathway(
+        current: _selectedPathway,
+        system: _selectedSystem,
+        startString: _startString,
+        endString: _endString,
+        baseNoteCount: flattenedBaseCount,
+      );
+      final String resolvedDirection = StudioControlRules.resolveDirection(
+        current: _selectedDirection,
+        system: _selectedSystem,
+        startString: _startString,
+        endString: _endString,
+        baseNoteCount: flattenedBaseCount,
+      );
+      if (resolvedPathway != _selectedPathway || resolvedDirection != _selectedDirection) {
+        if (resolvedPathway != _selectedPathway) {
+          autoFallbackNotice =
+              'Pathway switched to "$resolvedPathway" (only $flattenedBaseCount scale note(s) fit in this range).';
+        }
+        _selectedPathway = resolvedPathway;
+        _selectedDirection = resolvedDirection;
+        final int nextAccentSync = _accentTargetLength ?? -2;
+        if (nextAccentSync != _lastSyncedLickLength) _syncAccentToLick();
+        currentState = _createPresetObject("temp");
+        sequence = _builder.buildSequenceForPreset(
+          currentState,
+          selectionStart: _selectionStart,
+          selectionEnd: _selectionEnd,
+        );
+      }
+    }
+
     final int totalPlayableNotes = _selectedSystem == StudioSystems.manual
         ? 0
         : _builder.lastFullPlayableCount;
+
+    int nextSelStart = _selectionStart;
+    int nextSelEnd = _selectionEnd;
+    int? nextTapAnchor = _tapAnchorIndex;
+    if (nextSelEnd >= sequence.length || nextSelStart >= sequence.length) {
+      nextSelStart = -1;
+      nextSelEnd = -1;
+      nextTapAnchor = null;
+    }
+
+    int effectiveTrainerTotal = totalPlayableNotes;
+    if (_selectedSystem != StudioSystems.manual && nextSelStart != -1 && nextSelEnd != -1) {
+      final NoteTrainerRange scopedRange = NoteTrainerHelper.fromStudioScope(
+        sequence,
+        selectionStart: nextSelStart,
+        selectionEnd: nextSelEnd,
+      );
+      effectiveTrainerTotal = scopedRange.totalPlayable;
+    }
     final int clampedTrainerCount =
-        totalPlayableNotes > 0 ? _trainerNoteCount.clamp(1, totalPlayableNotes) : 1;
+        effectiveTrainerTotal > 0 ? _trainerNoteCount.clamp(1, effectiveTrainerTotal) : 1;
 
     final List<String> npsWarnings = _npsWarningsFor(currentState);
     final String? rhythmWarning = _selectedRhythmPattern == "Custom Pattern"
@@ -662,7 +841,28 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
             '(${motifFit.clamped} of ${motifFit.total} motif notes). Remove them or give those strings more notes.'
         : null;
 
+    final Map<int, Set<int>> nextActiveBoxFrets = _selectedSystem == StudioSystems.manual
+        ? const {}
+        : {
+            for (final MapEntry<int, Set<int>> e in _builder.lastActiveBoxFrets.entries)
+              e.key: Set<int>.of(e.value),
+          };
+    final Map<int, Set<int>> nextManualFrets = {};
+    if (_selectedSystem == StudioSystems.manual) {
+      for (final List<int> n in sequence) {
+        if (n.length >= 2 && n[0] >= 1 && n[0] <= 6 && n[1] >= 0 && n[1] <= 24) {
+          nextManualFrets.putIfAbsent(n[0], () => <int>{}).add(n[1]);
+        }
+      }
+    }
+
+    final bool wasLoaded = _hasCompletedInitialLoad;
+    _hasCompletedInitialLoad = true;
+
     setState(() {
+      _baseNoteCountForRules = flattenedBaseCount;
+      _activeBoxFrets = nextActiveBoxFrets;
+      _manualAuthoredFrets = nextManualFrets;
       _motifPaletteSize = motifInfo?.maxNotes;
       _motifWarning = motifWarning;
       _npsWarnings = npsWarnings;
@@ -671,13 +871,14 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
       _indexWarning = indexWarning;
       _fullSequenceNoteCount = totalPlayableNotes;
       _trainerNoteCount = clampedTrainerCount;
+      if (effectiveTrainerTotal < 2 && _isTrainerEnabled) {
+        _isTrainerEnabled = false;
+      }
       _currentSequence = sequence;
       _currentBeats = _builder.sequenceToBeats(sequence, rhythmPattern: _activePattern);
-      if (_selectionEnd >= sequence.length || _selectionStart >= sequence.length) {
-        _selectionStart = -1;
-        _selectionEnd = -1;
-        _tapAnchorIndex = null;
-      }
+      _selectionStart = nextSelStart;
+      _selectionEnd = nextSelEnd;
+      _tapAnchorIndex = nextTapAnchor;
       if (sequence.isEmpty) {
         _generatedTab = "  (No sequence generated. Add notes to begin.)";
         return;
@@ -685,6 +886,12 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
 
       _generatedTab = _builder.renderTab(currentState, _currentSequence);
     });
+    if (wasLoaded && autoFallbackNotice != null) {
+      final String msg = autoFallbackNotice;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showMessage(msg);
+      });
+    }
     _saveSessionToDisk();
   }
 
@@ -715,8 +922,9 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
 
   GpPlaybackPlan _studioPlan(
     List<List<int>> seq, int startIdx, int endIdx, int tempo,
-    List<String> pattern, List<int> accents, Map<int, int> openStrings,
-  ) {
+    List<String> pattern, List<int> accents, Map<int, int> openStrings, {
+    int extraEndRests = 0,
+  }) {
     final List<ScheduledMidiEvent> events = [];
     double t = 0.0;
     int playableIdx = 0;
@@ -752,6 +960,23 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
       }
       t += dur;
     }
+
+    if (extraEndRests > 0) {
+      events.add(ScheduledMidiEvent(
+        timeMs: t, type: MidiEventType.marker, channel: 0, data1: 0,
+        trackIndex: 0, beatIndex: -1, isMainTrack: true, noteId: endIdx + 1,
+      ));
+      for (int r = 0; r < extraEndRests; r++) {
+        final double beats = const {
+          "Quarter": 1.0,
+          "8th": 0.5,
+          "16th": 0.25,
+          "32nd": 0.125,
+        }[pattern[(endIdx + 1 + r) % pattern.length]] ?? 0.25;
+        t += max(20.0, (60000.0 / tempo) * beats);
+      }
+    }
+
     events.sort();
     return GpPlaybackPlan(events, t, startIdx);
   }
@@ -777,23 +1002,42 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
     if (overrideInstrument != null && overrideInstrument != _selectedInstrumentIndex) {
       await _midiService.selectInstrument(overrideInstrument);
       _instrumentOverridden = true;
-      // A newer play request arrived while the instrument was switching: this
-      // one is stale and must not start (and kill the newer run).
       if (playCall != _playCallCounter) return;
     }
 
-    final int tempo = ParamRanges.tempo.clamp(overrideTempo ?? _tempo); // tempo 0 used to end in Infinity.round()
+    final int tempo = ParamRanges.tempo.clamp(overrideTempo ?? _tempo);
     final Map<int, int> openStrings = _engine.tunings[overrideTuning ?? _selectedTuning] ?? _engine.openStrings;
     final List<String> pattern = _builder.parsePatternString(overrideRhythm ?? _selectedRhythmPattern, customRhythmOverride: overrideCustomRhythm);
     final List<int> accents = _builder.parseAccentPattern(overrideAccentPattern ?? _customAccentController.text);
 
-    int startIdx = 0, endIdx = seqToPlay.length - 1;
-    if (!isPreview && _selectionStart != -1 && _selectionEnd != -1) {
-      startIdx = _selectionStart.clamp(0, seqToPlay.length - 1);
-      endIdx = (max(_selectionStart, _selectionEnd) + _endRests).clamp(startIdx, seqToPlay.length - 1);
+    int startIdx = 0;
+    int endIdx = seqToPlay.length - 1;
+    int extraEndRests = 0;
+    if (!isPreview) {
+      final StudioPlaybackSlice slice = NoteTrainerHelper.resolveStudioPlaybackSlice(
+        seqToPlay,
+        selectionStart: _selectionStart,
+        selectionEnd: _selectionEnd,
+        isTrainerEnabled: _isTrainerEnabled,
+        isManualMode: _selectedSystem == StudioSystems.manual,
+        trainerNoteCount: _trainerNoteCount,
+        endRests: _endRests,
+      );
+      startIdx = slice.startIndex;
+      endIdx = slice.endIndex;
+      extraEndRests = slice.extraEndRests;
     }
 
-    final GpPlaybackPlan plan = _studioPlan(seqToPlay, startIdx, endIdx, tempo, pattern.isEmpty ? const ["16th"] : pattern, accents, openStrings);
+    final GpPlaybackPlan plan = _studioPlan(
+      seqToPlay,
+      startIdx,
+      endIdx,
+      tempo,
+      pattern.isEmpty ? const ["16th"] : pattern,
+      accents,
+      openStrings,
+      extraEndRests: extraEndRests,
+    );
 
     _playCtx = _PlayContext(seqToPlay, _buildAccentFlags(seqToPlay, accents), isPreview, overrideKey, overrideScale, overrideTuning);
     _playTempo = tempo;
@@ -818,7 +1062,11 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
 
   void _onStudioBeat(int i) {
     final _PlayContext? ctx = _playCtx;
-    if (ctx == null || i < 0 || i >= ctx.seq.length) return;
+    if (ctx == null) return;
+    if (i < 0 || i >= ctx.seq.length) {
+      _activeNoteNotifier.value = null;
+      return;
+    }
     final List<int> note = ctx.seq[i];
     _activeNoteNotifier.value = {
       'string': note[0], 'fret': note[1], 'isPreview': ctx.isPreview, 'index': i,
@@ -881,6 +1129,8 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
 
   // --- Selection ---
   void _onBeatTapped(int index) {
+    final bool wasPlaying = _isPlaying;
+    final bool hadGroup = _hasSelectedGroup;
     setState(() {
       if (_selectionStart == -1 || _selectionStart != _selectionEnd) {
         // nothing selected, or a range: start a new selection
@@ -891,19 +1141,35 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
         // A single note is selected. The anchor is null when that selection
         // came from the cursor arrows, which used to crash on `_tapAnchorIndex!`.
         final int anchor = _tapAnchorIndex ?? _selectionStart;
-        _selectionStart = min(anchor, index);
-        _selectionEnd = max(anchor, index);
+        final int rawStart = min(anchor, index);
+        final int rawEnd = max(anchor, index);
+        _selectionStart = rawStart;
+        _selectionEnd = NoteTrainerHelper.trimTrailingStudioRests(
+          _currentSequence,
+          rawStart,
+          rawEnd,
+        );
       }
     });
-    if (_endRests > 0) _generateTab();
+    final bool groupCompleted = _hasSelectedGroup;
+    if (_endRests > 0 || (_isTrainerEnabled && (groupCompleted || hadGroup != groupCompleted))) {
+      _generateTab();
+      if (wasPlaying && _isTrainerEnabled && groupCompleted) _playLick();
+    }
   }
 
   void _clearSelection() {
+    final bool wasPlaying = _isPlaying;
+    final bool needsRegen = _isTrainerEnabled || _endRests > 0;
     setState(() {
       _selectionStart = -1;
       _selectionEnd = -1;
       _tapAnchorIndex = null;
     });
+    if (needsRegen) {
+      _generateTab();
+      if (wasPlaying) _playLick();
+    }
   }
 
   /// Second-tap on the red cross: resets resting sections back to zero and
@@ -1023,57 +1289,76 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
 
   /// "Interactive Fretboard" header row plus the fretboard itself.
   Widget _buildFretboardBlock() {
+    final bool canToggleFretboard = StudioControlRules.isFretboardToggleEnabled(_selectedSystem);
+    final bool isManual = _selectedSystem == StudioSystems.manual;
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      // The title gives way (ellipsis) so the row never overflows on a narrow
-                      // phone or with large system text; the chip and the eye icon keep their size.
-                      const Expanded(
-                        child: Text(
-                          "Interactive Fretboard",
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey),
-                        ),
-                      ),
-                      Tooltip(
-                        message: 'Show notes as sharps or flats',
-                        child: ChoiceChip(
-                          label: Text(_useFlats ? '\u266D flats' : '\u266F sharps', style: const TextStyle(fontSize: 12)),
-                          selected: _useFlats,
-                          onSelected: (v) => setState(() => _useFlats = v),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: _isFretboardVisible ? 'Hide fretboard' : 'Show fretboard',
-                        onPressed: () => setState(() => _isFretboardVisible = !_isFretboardVisible),
-                        icon: Icon(_isFretboardVisible ? Icons.visibility : Icons.visibility_off, color: Colors.grey, size: 24),
-                      ),
-                    ],
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Expanded(
+                child: Text(
+                  "Interactive Fretboard",
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey),
+                ),
+              ),
+              Tooltip(
+                message: 'Show notes as sharps or flats',
+                child: ChoiceChip(
+                  label: Text(_useFlats ? '\u266D flats' : '\u266F sharps', style: const TextStyle(fontSize: 12)),
+                  selected: _useFlats,
+                  onSelected: (v) => setState(() => _useFlats = v),
+                ),
+              ),
+              GestureDetector(
+                key: const Key('toggle_fretboard_visibility_tap_guard'),
+                behavior: HitTestBehavior.opaque,
+                onTap: !canToggleFretboard
+                    ? () => _showMessage(StudioControlRules.fretboardToggleDisabledReason)
+                    : null,
+                child: IconButton(
+                  key: const Key('toggle_fretboard_visibility_button'),
+                  tooltip: !canToggleFretboard
+                      ? 'Fretboard stays visible in Manual Entry'
+                      : (_isFretboardVisible ? 'Hide fretboard' : 'Show fretboard'),
+                  onPressed: canToggleFretboard
+                      ? () => setState(() => _isFretboardVisible = !_isFretboardVisible)
+                      : null,
+                  icon: Icon(
+                    _isFretboardVisible ? Icons.visibility : Icons.visibility_off,
+                    color: canToggleFretboard ? Colors.grey : Colors.white24,
+                    size: 24,
                   ),
                 ),
-                if (_isFretboardVisible)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                    child: InteractiveFretboard(
-                      engine: _engine,
-                      selectedKey: _selectedKey,
-                      selectedScale: _selectedScale,
-                      startFret: _startFret,
-                      selectedTuning: _selectedTuning,
-                      activeNoteNotifier: _activeNoteNotifier,
-                      isManualMode: _selectedSystem == "Manual Entry",
-                      scrollController: _fretboardScrollController,
-                      onNoteTapped: _handleFretboardTap,
-                      onPlayNote: _auditionNote,
-                      useFlats: _useFlats,
-                    ),
-                  ),
+              ),
+            ],
+          ),
+        ),
+        if (_isFretboardVisible)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8.0),
+            child: InteractiveFretboard(
+              engine: _engine,
+              selectedKey: _selectedKey,
+              selectedScale: _selectedScale,
+              startFret: _startFret,
+              selectedTuning: _selectedTuning,
+              activeNoteNotifier: _activeNoteNotifier,
+              isManualMode: isManual,
+              activeZoneFrets: isManual ? null : _activeBoxFrets,
+              manualAuthoredFrets: isManual ? _manualAuthoredFrets : null,
+              scrollController: _fretboardScrollController,
+              onNoteTapped: _handleFretboardTap,
+              onPlayNote: _auditionNote,
+              useFlats: _useFlats,
+            ),
+          ),
         const SizedBox(height: 8),
       ],
     );
@@ -1093,7 +1378,21 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
       backgroundColor: const Color(0xFF121212),
       appBar: AppBar(
         title: const Text('Tab Generator Studio'),
-        actions: [ IconButton(icon: const Icon(Icons.bookmark_add_outlined), tooltip: 'Save Lick Preset', onPressed: _saveCurrentLick) ],
+        actions: [
+          GestureDetector(
+            key: const Key('appbar_save_preset_tap_guard'),
+            behavior: HitTestBehavior.opaque,
+            onTap: _currentSequence.isEmpty
+                ? () => _showMessage(StudioControlRules.emptySequenceActionReason)
+                : null,
+            child: IconButton(
+              key: const Key('appbar_save_preset_button'),
+              icon: const Icon(Icons.bookmark_add_outlined),
+              tooltip: _currentSequence.isNotEmpty ? 'Save Lick Preset' : 'Generate notes first to save',
+              onPressed: _currentSequence.isNotEmpty ? _saveCurrentLick : null,
+            ),
+          ),
+        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(48),
           // scrolls horizontally instead of overflowing with large system text
@@ -1159,6 +1458,20 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
                     onClearSelection: _clearSelection,
                     onClearRests: _clearRests,
                     hasRests: _endRests > 0,
+                    singleSelectionIsCursor: manualMode,
+                    trainerActiveCount: (_isTrainerEnabled &&
+                            !manualMode &&
+                            !_isTrainerExpanded &&
+                            (_activeStudioTrainerRange?.totalPlayable ?? 0) >= 2)
+                        ? _activeStudioTrainerRange!.clampCount(_trainerNoteCount)
+                        : null,
+                    trainerTotalCount: (_isTrainerEnabled &&
+                            !manualMode &&
+                            !_isTrainerExpanded &&
+                            (_activeStudioTrainerRange?.totalPlayable ?? 0) >= 2)
+                        ? _activeStudioTrainerRange!.totalPlayable
+                        : null,
+                    onTrainerBadgeTapped: () => setState(() => _isTrainerExpanded = true),
                   ),
                   const SizedBox(height: 4),
                 ],
@@ -1176,6 +1489,13 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
                         if (!manualMode) _buildFretboardBlock(),
                         CollapsibleSection(
                           title: "  1. Theory & System",
+                          statusBadge: !_isTheoryExpanded
+                              ? (manualMode
+                                  ? 'Manual'
+                                  : (_selectedScale == 'Chromatic'
+                                      ? 'Chromatic'
+                                      : '$_selectedKey $_selectedScale'))
+                              : null,
                           isExpanded: _isTheoryExpanded,
                           onToggle: () => setState(() => _isTheoryExpanded = !_isTheoryExpanded),
                           child: TheorySection(
@@ -1185,6 +1505,19 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
                             selectedSystem: _selectedSystem, availableSystems: _systems, singleStringTarget: _singleStringTarget, startString: _startString,
                             endString: _endString, startFret: _startFret,
                             isDescending: DirectionRules.startsAscending(_selectedDirection) == false,
+                            keyEnabled: StudioControlRules.isKeyEnabled(_selectedScale),
+                            keyDisabledReason: StudioControlRules.keyDisabledReason(_selectedScale),
+                            disabledSystems: StudioControlRules.disabledSystemsForScale(_selectedScale),
+                            disabledSystemReasons: StudioControlRules.disabledSystemReasonsForScale(_selectedScale),
+                            disabledScales: StudioControlRules.disabledScalesForSystem(_selectedSystem),
+                            disabledScaleReason: StudioControlRules.disabledScaleReasonForSystem(_selectedSystem),
+                            hasManualNotes: _currentSequence.isNotEmpty,
+                            activeStrings: StudioControlRules.activeStringsForSystem(
+                              system: _selectedSystem,
+                              startString: _startString,
+                              endString: _endString,
+                              singleStringTarget: _singleStringTarget,
+                            ),
                             npsParsed: _npsParsed, npsWarnings: _npsWarnings,
                             onCursorLeft: () => _moveCursor(-1),
                             onCursorRight: () => _moveCursor(1),
@@ -1194,7 +1527,50 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
                             onKeyChanged: (v) { setState(() => _selectedKey = v!); _generateTab(); },
                             onScaleChanged: (v) { setState(() => _selectedScale = v!); _generateTab(); },
                             onTuningChanged: (v) { setState(() => _selectedTuning = v!); _generateTab(); },
-                            onSystemChanged: (v) { setState(() { _selectedSystem = v!; if (v == "Manual Entry") { _isFretboardVisible = true; _isTabExpanded = true; } _selectionStart = -1; _selectionEnd = -1; _tapAnchorIndex = null; }); _generateTab(); },
+                            onSystemChanged: (v) {
+                              final String nextSystem = v!;
+                              final String prevScale = _selectedScale;
+                              final String prevGrouping = _selectedAccentGrouping;
+                              final String nextScale = StudioControlRules.resolveScaleForSystem(
+                                currentScale: _selectedScale,
+                                system: nextSystem,
+                              );
+                              final String nextGrouping = StudioControlRules.resolveAccentGrouping(
+                                current: _selectedAccentGrouping,
+                                system: nextSystem,
+                                timeSignature: _selectedTimeSignature,
+                              );
+                              setState(() {
+                                _selectedSystem = nextSystem;
+                                if (nextSystem == "Manual Entry") {
+                                  _isFretboardVisible = true;
+                                  _isTabExpanded = true;
+                                }
+                                _selectedScale = nextScale;
+                                _selectedAccentGrouping = nextGrouping;
+                                _selectedPathway = StudioControlRules.resolvePathway(
+                                  current: _selectedPathway,
+                                  system: _selectedSystem,
+                                  startString: _startString,
+                                  endString: _endString,
+                                );
+                                _selectedDirection = StudioControlRules.resolveDirection(
+                                  current: _selectedDirection,
+                                  system: _selectedSystem,
+                                  startString: _startString,
+                                  endString: _endString,
+                                );
+                                _selectionStart = -1;
+                                _selectionEnd = -1;
+                                _tapAnchorIndex = null;
+                              });
+                              if (prevScale != nextScale) {
+                                _showMessage('Scale switched to "$nextScale" (7th Arpeggios exceed 3NPS range).');
+                              } else if (prevGrouping != nextGrouping) {
+                                _showMessage('Accent Grouping switched to "$nextGrouping" for $nextSystem.');
+                              }
+                              _generateTab();
+                            },
                             onSingleStringTargetChanged: (v) { setState(() => _singleStringTarget = int.parse(v!)); _generateTab(); },
                             onStartStringChanged: (v) => _setStringRange(int.parse(v!), _endString),
                             onEndStringChanged: (v) => _setStringRange(_startString, int.parse(v!)),
@@ -1206,6 +1582,7 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
                         if (_selectedSystem != "Manual Entry")
                           CollapsibleSection(
                             title: "  2. Pathways & Motifs",
+                            statusBadge: !_isPathwaysExpanded ? _selectedPathway : null,
                             isExpanded: _isPathwaysExpanded,
                             onToggle: () => setState(() => _isPathwaysExpanded = !_isPathwaysExpanded),
                             child: PathwaysSection(
@@ -1228,10 +1605,41 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
                               onCustomSequenceChanged: (_) => _generateTabDebounced(),
                               customSequenceWarning: _indexWarning,
                               motifPaletteSize: _motifPaletteSize, motifWarning: _motifWarning,
+                              disabledPathways: StudioControlRules.disabledPathways(
+                                system: _selectedSystem,
+                                startString: _startString,
+                                endString: _endString,
+                                baseNoteCount: _baseNoteCountForRules,
+                              ),
+                              disabledPathwayReasons: StudioControlRules.disabledPathwayReasons(
+                                system: _selectedSystem,
+                                startString: _startString,
+                                endString: _endString,
+                                baseNoteCount: _baseNoteCountForRules,
+                              ),
+                              disabledDirections: StudioControlRules.disabledDirections(
+                                system: _selectedSystem,
+                                startString: _startString,
+                                endString: _endString,
+                                baseNoteCount: _baseNoteCountForRules,
+                              ),
+                              disabledDirectionReasons: StudioControlRules.disabledDirectionReasons(
+                                system: _selectedSystem,
+                                startString: _startString,
+                                endString: _endString,
+                                baseNoteCount: _baseNoteCountForRules,
+                              ),
+                              disabledHint: StudioControlRules.pathwaySectionHint(
+                                system: _selectedSystem,
+                                startString: _startString,
+                                endString: _endString,
+                                baseNoteCount: _baseNoteCountForRules,
+                              ),
                             ),
                           ),
                         CollapsibleSection(
                           title: _selectedSystem == "Manual Entry" ? "  2. Formatting & Rhythm" : "  3. Formatting & Rhythm",
+                          statusBadge: !_isFormattingExpanded ? '$_tempo BPM' : null,
                           isExpanded: _isFormattingExpanded,
                           onToggle: () => setState(() => _isFormattingExpanded = !_isFormattingExpanded),
                           child: FormattingSection(
@@ -1242,7 +1650,25 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
                             selectedInstrumentKey: instrumentKey, availableInstruments: _guitarSounds.keys.toList(),
                             breakInterval: _breakInterval, breakLength: _breakLength, endRests: _endRests,
                             onRhythmChanged: (v) { bool w = _isPlaying; setState(() => _selectedRhythmPattern = v!); _generateTab(); if (w) _playLick(); },
-                            onTimeSignatureChanged: (v) { bool w = _isPlaying; setState(() => _selectedTimeSignature = v!); _generateTab(); if (w) _playLick(); },
+                            onTimeSignatureChanged: (v) {
+                              final bool w = _isPlaying;
+                              final String nextSig = v!;
+                              final String prevGrouping = _selectedAccentGrouping;
+                              final String nextGrouping = StudioControlRules.resolveAccentGrouping(
+                                current: _selectedAccentGrouping,
+                                system: _selectedSystem,
+                                timeSignature: nextSig,
+                              );
+                              setState(() {
+                                _selectedTimeSignature = nextSig;
+                                _selectedAccentGrouping = nextGrouping;
+                              });
+                              if (prevGrouping != nextGrouping) {
+                                _showMessage('Accent Grouping switched to "$nextGrouping" while Time Sig. is $nextSig.');
+                              }
+                              _generateTab();
+                              if (w) _playLick();
+                            },
                             onTempoChanged: (v) {
                               setState(() => _tempo = ParamRanges.tempo.clamp(v));
                               // Tempo does not change the notes: keep playing and just scale
@@ -1253,7 +1679,46 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
                             },
                             onMeasuresChanged: (v) { setState(() => _measuresPerLine = ParamRanges.measuresPerLine.clamp(v)); _generateTab(); },
                             onPatternMultiplierChanged: (v) { setState(() => _patternMultiplier = ParamRanges.patternMultiplier.clamp(v)); _generateTab(); },
-                            onCustomRhythmChanged: (_) => _generateTabDebounced(), onCustomAccentChanged: (_) => _generateTabDebounced(),
+                            lickLengthForMultiplier: _lickLength,
+                            selectedAccentGrouping: _selectedAccentGrouping,
+                            availableAccentGroupings: AccentGrouping.all,
+                            disabledAccentGroupings: StudioControlRules.disabledAccentGroupings(
+                              system: _selectedSystem,
+                              timeSignature: _selectedTimeSignature,
+                            ),
+                            disabledAccentGroupingReasons: StudioControlRules.disabledAccentGroupingReasons(
+                              system: _selectedSystem,
+                              timeSignature: _selectedTimeSignature,
+                            ),
+                            accentGroupingCaption: AccentGrouping.describe(
+                              mode: _selectedAccentGrouping,
+                              length: _accentTargetLength,
+                              timeSignature: _selectedTimeSignature,
+                              system: _selectedSystem,
+                            ),
+                            onAccentGroupingChanged: (v) {
+                              if (v == null || v == _selectedAccentGrouping) return;
+                              final bool wasPlaying = _isPlaying;
+                              setState(() {
+                                _selectedAccentGrouping = v;
+                                if (v != AccentGrouping.custom && _lastSyncedLickLength == -2) {
+                                  _lastSyncedLickLength = 0;
+                                }
+                              });
+                              _generateTab();
+                              if (wasPlaying) _playLick();
+                            },
+                            onCustomRhythmChanged: (_) => _generateTabDebounced(),
+                            onCustomAccentChanged: (_) {
+                              if (_selectedAccentGrouping != AccentGrouping.custom) {
+                                setState(() {
+                                  _selectedAccentGrouping = AccentGrouping.custom;
+                                  _lastSyncedLickLength = -2;
+                                });
+                                _showMessage('Accent Grouping switched to Custom to preserve your edited pattern.');
+                              }
+                              _generateTabDebounced();
+                            },
                             customRhythmWarning: _rhythmWarning, customAccentWarning: _accentWarning,
                             onInstrumentChanged: (v) { if (v != null && _guitarSounds.containsKey(v)) _changeGuitarSound(_guitarSounds[v]!); },
                             onBreakIntervalChanged: (v) { setState(() => _breakInterval = ParamRanges.breakInterval.clamp(v)); _generateTab(); },
@@ -1261,70 +1726,103 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
                             onEndRestsChanged: (v) { setState(() => _endRests = ParamRanges.endRests.clamp(v)); _generateTab(); },
                           ),
                         ),
-                        CollapsibleSection(
-                          title: _selectedSystem == "Manual Entry" ? "  3. Generated Tab" : "  4. Generated Tab",
-                          isExpanded: _isTabExpanded,
-                          onToggle: () => setState(() => _isTabExpanded = !_isTabExpanded),
-                          child: TabOutputSection(
-                            currentSequence: _currentBeats,
-                            generatedTab: _generatedTab, autoTimeSignature: _autoTimeSignature,
-                            activeNoteNotifier: _activeNoteNotifier, notesPerMeasure: _notesPerMeasure,
-                            rhythmStr: _activePattern.isNotEmpty ? _activePattern.first : "16th", measuresPerLine: _measuresPerLine,
-                            selectionStart: _selectionStart, selectionEnd: _selectionEnd, selectedTuning: _selectedTuning,
-                            onBeatTapped: _onBeatTapped,
-                          ),
+                        Builder(
+                          builder: (_) {
+                            final NoteTrainerRange? activeRange = _activeStudioTrainerRange;
+                            final bool hasSel = _selectionStart != -1 && _selectionEnd != -1;
+                            final bool trainingGroup = _hasSelectedGroup &&
+                                activeRange != null &&
+                                !activeRange.isEmpty;
+                            final bool trainingAnchor = hasSel &&
+                                !_hasSelectedGroup &&
+                                activeRange != null &&
+                                !activeRange.isEmpty;
+                            final int trainerTotal = (activeRange != null)
+                                ? activeRange.totalPlayable
+                                : _fullSequenceNoteCount;
+                            final int clampedTrainerCount = activeRange != null
+                                ? activeRange.clampCount(_trainerNoteCount)
+                                : _trainerNoteCount;
+                            final int trainerEndIdx =
+                                (_isTrainerEnabled && activeRange != null && trainerTotal >= 2)
+                                    ? activeRange.endIndexForCount(clampedTrainerCount)
+                                    : -1;
+                            final int selMin = hasSel ? min(_selectionStart, _selectionEnd) : -1;
+                            final int selMax = hasSel ? max(_selectionStart, _selectionEnd) : -1;
+                            final String? trainerScopeLabel = trainingGroup
+                                ? 'Selected group (Notes ${selMin + 1}–${selMax + 1})'
+                                : (trainingAnchor ? 'From Note ${selMin + 1}' : null);
+                            final String? trainerFullLabel = trainingGroup
+                                ? 'Full Group ($trainerTotal)'
+                                : (trainingAnchor ? 'To End ($trainerTotal)' : null);
+
+                            return Column(
+                              children: [
+                                CollapsibleSection(
+                                  title: _selectedSystem == "Manual Entry" ? "  3. Generated Tab" : "  4. Generated Tab",
+                                  isExpanded: _isTabExpanded,
+                                  onToggle: () => setState(() => _isTabExpanded = !_isTabExpanded),
+                                  child: TabOutputSection(
+                                    currentSequence: _currentBeats,
+                                    generatedTab: _generatedTab,
+                                    autoTimeSignature: _autoTimeSignature,
+                                    activeNoteNotifier: _activeNoteNotifier,
+                                    notesPerMeasure: _notesPerMeasure,
+                                    rhythmStr: _activePattern.isNotEmpty ? _activePattern.first : "16th",
+                                    measuresPerLine: _measuresPerLine,
+                                    selectionStart: _selectionStart,
+                                    selectionEnd: _selectionEnd,
+                                    trainerEndIndex: trainerEndIdx,
+                                    selectedTuning: _selectedTuning,
+                                    onBeatTapped: _onBeatTapped,
+                                  ),
+                                ),
+                                if (_selectedSystem != StudioSystems.manual)
+                                  CollapsibleSection(
+                                    title: "  5. Note-by-Note Trainer",
+                                    statusBadge: (_isTrainerEnabled && trainerTotal >= 2)
+                                        ? '$clampedTrainerCount/$trainerTotal'
+                                        : null,
+                                    isExpanded: _isTrainerExpanded,
+                                    onToggle: () => setState(() => _isTrainerExpanded = !_isTrainerExpanded),
+                                    child: NoteTrainerSection(
+                                      isEnabled: _isTrainerEnabled,
+                                      noteCount: clampedTrainerCount,
+                                      totalNotes: trainerTotal,
+                                      lickLength: _lickLength,
+                                      scopeLabel: trainerScopeLabel,
+                                      fullButtonLabel: trainerFullLabel,
+                                      quickSwitchLabel: 'GP Viewer Trainer',
+                                      onQuickSwitch: _openGpViewerTrainer,
+                                      onToggleEnabled: (enabled) {
+                                        final bool wasPlaying = _isPlaying;
+                                        setState(() {
+                                          _isTrainerEnabled = enabled && trainerTotal >= 2;
+                                          if (_isTrainerEnabled && _trainerNoteCount > trainerTotal) {
+                                            _trainerNoteCount = 1;
+                                          }
+                                        });
+                                        if (wasPlaying) _playLick();
+                                      },
+                                      onNoteCountChanged: (count) {
+                                        if (count == _trainerNoteCount) return;
+                                        final bool wasPlaying = _isPlaying;
+                                        setState(() => _trainerNoteCount = count);
+                                        if (wasPlaying) _playLick();
+                                      },
+                                      onSliderChanged: (count) {
+                                        if (count == _trainerNoteCount) return;
+                                        setState(() => _trainerNoteCount = count);
+                                      },
+                                      onSliderChangeEnd: (_) {
+                                        if (_isPlaying) _playLick();
+                                      },
+                                    ),
+                                  ),
+                              ],
+                            );
+                          },
                         ),
-                        if (_selectedSystem != StudioSystems.manual)
-                          CollapsibleSection(
-                            title: "  5. Note-by-Note Trainer",
-                            isExpanded: _isTrainerExpanded,
-                            onToggle: () => setState(() => _isTrainerExpanded = !_isTrainerExpanded),
-                            child: NoteTrainerSection(
-                              isEnabled: _isTrainerEnabled,
-                              noteCount: _trainerNoteCount,
-                              totalNotes: _fullSequenceNoteCount,
-                              lickLength: _lickLength,
-                              onToggleEnabled: (enabled) {
-                                final bool wasPlaying = _isPlaying;
-                                setState(() {
-                                  _isTrainerEnabled = enabled;
-                                  _selectionStart = -1;
-                                  _selectionEnd = -1;
-                                  _tapAnchorIndex = null;
-                                  if (enabled && _trainerNoteCount > _fullSequenceNoteCount) {
-                                    _trainerNoteCount = 1;
-                                  }
-                                });
-                                _generateTab();
-                                if (wasPlaying) _playLick();
-                              },
-                              onNoteCountChanged: (count) {
-                                if (count == _trainerNoteCount) return;
-                                final bool wasPlaying = _isPlaying;
-                                setState(() {
-                                  _trainerNoteCount = count;
-                                  _selectionStart = -1;
-                                  _selectionEnd = -1;
-                                  _tapAnchorIndex = null;
-                                });
-                                _generateTab();
-                                if (wasPlaying) _playLick();
-                              },
-                              onSliderChanged: (count) {
-                                if (count == _trainerNoteCount) return;
-                                setState(() {
-                                  _trainerNoteCount = count;
-                                  _selectionStart = -1;
-                                  _selectionEnd = -1;
-                                  _tapAnchorIndex = null;
-                                });
-                                _generateTab(stopPlayback: false);
-                              },
-                              onSliderChangeEnd: (_) {
-                                if (_isPlaying) _playLick();
-                              },
-                            ),
-                          ),
                         const SizedBox(height: 16),
                       ],
                     ),
@@ -1388,7 +1886,10 @@ class _TabGeneratorScreenState extends State<TabGeneratorScreen> with WidgetsBin
             },
             onImport: _importPresets
           ),
-          const GpxTabScreen(),
+          GpxTabScreen(
+            openTrainerSignal: _gpTrainerOpenSignal,
+            onSwitchToStudioTrainer: _openStudioTrainer,
+          ),
         ],
       ),
     );

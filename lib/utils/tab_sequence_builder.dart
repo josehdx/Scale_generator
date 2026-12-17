@@ -1,3 +1,5 @@
+// [atomic:ui_honesty_stage5_of_5]
+// [atomic:ui_honesty_stage1_of_4]
 // [atomic:patch_stage_c]
 // [atomic:patch_stage_a]
 import 'dart:math';
@@ -10,7 +12,6 @@ import 'lick_length.dart';
 import 'nps_profile.dart';
 import 'time_signature.dart';
 
-
 /// Pure-Dart utility for the studio: note sequences, rhythms and accents.
 /// (The Guitar Pro timeline lives in gp_timeline.dart.)
 /// See [TabSequenceBuilder.analyzeMotif].
@@ -18,10 +19,22 @@ class MotifInfo {
   /// Most notes any string in the range has (how many Low / High notes exist).
   final int maxNotes;
 
+  /// Most notes any Low-side string in the active string pairs has.
+  final int maxLowNotes;
+
+  /// Most notes any High-side string in the active string pairs has.
+  final int maxHighNotes;
+
   /// Clamping of the typed motif; null unless the motif pathway is selected.
   final MotifFit? fit;
 
-  const MotifInfo(this.maxNotes, this.fit);
+  const MotifInfo(
+    this.maxNotes,
+    this.fit, {
+    int? maxLowNotes,
+    int? maxHighNotes,
+  })  : maxLowNotes = maxLowNotes ?? maxNotes,
+        maxHighNotes = maxHighNotes ?? maxNotes;
 }
 
 class TabSequenceBuilder {
@@ -31,7 +44,6 @@ class TabSequenceBuilder {
   static double roundMs(double ms) {
     return (ms * 10).round() / 10.0;
   }
-
 
   bool isAutoAccent(String accentStr) => accentStr.toLowerCase().contains("auto");
 
@@ -76,12 +88,18 @@ class TabSequenceBuilder {
       if (tokens.isNotEmpty) return tokens.map(rhythmNameForToken).toList();
     }
     switch (patternName) {
-      case "Straight 16ths": return ["16th"];
-      case "Straight 8ths": return ["8th"];
-      case "Gallop (8-16-16)": return ["8th", "16th", "16th"];
-      case "Reverse Gallop (16-16-8)": return ["16th", "16th", "8th"];
-      case "Syncopated (16-8-16)": return ["16th", "8th", "16th"];
-      default: return ["16th"];
+      case "Straight 16ths":
+        return ["16th"];
+      case "Straight 8ths":
+        return ["8th"];
+      case "Gallop (8-16-16)":
+        return ["8th", "16th", "16th"];
+      case "Reverse Gallop (16-16-8)":
+        return ["16th", "16th", "8th"];
+      case "Syncopated (16-8-16)":
+        return ["16th", "8th", "16th"];
+      default:
+        return ["16th"];
     }
   }
 
@@ -100,11 +118,6 @@ class TabSequenceBuilder {
       input.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
 
   /// Parses manual entry text such as `6:5, 6:8(8), r, 5:7+4:7`.
-  ///
-  /// Every entry is `[string, fret, durationCode, tokenIndex]` (rests use
-  /// string/fret -1). `tokenIndex` is the position of the source token in
-  /// [manualTokens], which lets the UI map a selection in the expanded
-  /// sequence back to the text. Strings are 1..6.
   List<List<int>> parseManualTab(String input) {
     final List<List<int>> sequence = [];
     final List<String> tokens = manualTokens(input);
@@ -153,8 +166,6 @@ class TabSequenceBuilder {
   List<List<int>> _applyPatternMultiplier(List<List<int>> sequence, LickPreset preset) {
     if (preset.patternMultiplier <= 1 || sequence.isEmpty) return sequence;
 
-    // "X Pattern" repeats each lick this many times before moving on. A lick is
-    // the motif / index sequence / triplet; the time signature does not change it.
     final int tokens = LickLength.countTokens(preset.motifString);
     final int chunkSize = LickLength.of(
       system: preset.system,
@@ -186,8 +197,6 @@ class TabSequenceBuilder {
   }
 
   /// The ASCII tab text for [sequence] (what Copy puts on the clipboard).
-  /// One function for the screen and the tests, so a snapshot of this text
-  /// guards the exact output the app shows.
   String renderTab(LickPreset p, List<List<int>> sequence) {
     final List<String> pattern = parsePatternString(p.rhythm, customRhythmOverride: p.customRhythmString);
     final int? autoNotes = autoBarNotes(p);
@@ -203,18 +212,24 @@ class TabSequenceBuilder {
     );
   }
 
-  /// Number of notes the last built run offered to "Custom Sequence (Indices)"
-  /// (indices outside 1..this are skipped). 0 for manual entry / motif builder.
+  /// Number of notes the last built run offered to "Custom Sequence (Indices)".
   int lastBaseNoteCount = 0;
+
+  /// Flattened base scale note count in the active string/fret range across
+  /// all scale systems (including when Custom Motif Builder is active).
+  int lastFlattenedNoteCount = 0;
 
   /// Full playable note count of the last scale-based run (after X Pattern
   /// multiplier, before Note-by-Note Trainer maxNotes slicing, breaks or rests).
   int lastFullPlayableCount = 0;
 
-  /// What the motif builder has to work with for [preset]: the largest number
-  /// of notes on any string in the range (the size of the note palette) and,
-  /// for the motif pathway, which tokens fall past the end of a short string.
-  /// Null for manual entry.
+  /// Exact frets per string (`stringNum -> Set<fretNum>`) inside the active
+  /// scale generation zone of the last [buildSequenceForPreset] run.
+  Map<int, Set<int>> lastActiveBoxFrets = const {};
+
+  /// What the motif builder has to work with for [preset], including separate
+  /// Low-side and High-side string capacities so asymmetric NPS profiles grey
+  /// out unreachable chips honestly.
   MotifInfo? analyzeMotif(LickPreset preset) {
     if (preset.system == StudioSystems.manual) return null;
     engine.setTuning(preset.tuning);
@@ -240,15 +255,35 @@ class TabSequenceBuilder {
     for (final int s in targets) {
       maxNotes = max(maxNotes, (box[s] ?? const <int>[]).length);
     }
+
+    int maxLowNotes = maxNotes;
+    int maxHighNotes = maxNotes;
+    if (!single && range.$1 != range.$2) {
+      final int minStr = min(range.$1, range.$2);
+      final int maxStr = max(range.$1, range.$2);
+      maxLowNotes = 0;
+      for (int s = minStr + 1; s <= maxStr; s++) {
+        maxLowNotes = max(maxLowNotes, (box[s] ?? const <int>[]).length);
+      }
+      maxHighNotes = 0;
+      for (int s = minStr; s <= maxStr - 1; s++) {
+        maxHighNotes = max(maxHighNotes, (box[s] ?? const <int>[]).length);
+      }
+    }
+
     MotifFit? fit;
     if (!single && preset.pathway == "Custom Motif Builder") {
       fit = engine.analyzeMotifClamping(box, preset.motifString, range.$1, range.$2);
     }
-    return MotifInfo(maxNotes, fit);
+    return MotifInfo(
+      maxNotes,
+      fit,
+      maxLowNotes: maxLowNotes,
+      maxHighNotes: maxHighNotes,
+    );
   }
 
   /// First and last string of the preset's string range (1..6, 1 = high e).
-  /// The old code accepted 1..8 although a guitar here has 6 strings.
   (int, int) _stringRange(LickPreset preset) {
     int st = 6;
     int en = 1;
@@ -260,9 +295,7 @@ class TabSequenceBuilder {
     return (st, en);
   }
 
-  /// How well the notes-per-string run of [preset] fits (notes lost above
-  /// fret 24, scale notes skipped between strings). Null for systems that are
-  /// not notes-per-string (3NPS and Custom Notes-Per-String).
+  /// How well the notes-per-string run of [preset] fits.
   NpsFit? analyzeNpsFit(LickPreset preset) {
     final bool isThree = preset.system == StudioSystems.threeNps;
     if (!isThree && preset.system != StudioSystems.customNps) return null;
@@ -285,18 +318,18 @@ class TabSequenceBuilder {
     int selectionEnd = -1,
     int? maxNotes,
   }) {
-    // Generate in the preset's own tuning. The engine used to be switched only
-    // inside the fretboard widget's build(), i.e. AFTER the tab was generated.
     engine.setTuning(preset.tuning);
     lastBaseNoteCount = 0;
+    lastFlattenedNoteCount = 0;
     lastFullPlayableCount = 0;
+    lastActiveBoxFrets = const {};
 
     if (preset.system == "Manual Entry") {
       List<List<int>> base = parseManualTab(preset.manualTabString);
       base = _applyPatternMultiplier(base, preset);
       List<List<int>> seq = engine.applyIntervalBreaks(base, preset.breakInterval, preset.breakLength);
       if (preset.endRests > 0) {
-        if (selectionStart != -1 && selectionEnd != -1) {
+        if (selectionStart != -1 && selectionEnd != -1 && selectionStart != selectionEnd) {
           int insertIdx = max(selectionStart, selectionEnd) + 1;
           insertIdx = insertIdx.clamp(0, seq.length);
           seq.insertAll(insertIdx, List.generate(preset.endRests, (_) => [-1, -1]));
@@ -324,16 +357,28 @@ class TabSequenceBuilder {
     if (preset.system == "Single String Horizontal") {
       final int safeTarget = (int.tryParse(preset.fragment) ?? 1).clamp(1, 6);
       boxDict = engine.getScaleNotesSingleString(preset.key, preset.scale, preset.startFret, safeTarget);
+      lastActiveBoxFrets = {
+        safeTarget: (boxDict[safeTarget] ?? const <int>[]).toSet(),
+      };
     } else if (preset.system == "3-Note-Per-String (3NPS)") {
-      boxDict = engine.getScaleNotes3NPS(preset.key, preset.scale, preset.startFret, targetStrings.isEmpty ? [1, 2, 3, 4, 5, 6] : targetStrings);
+      final List<int> activeStrs = targetStrings.isEmpty ? [1, 2, 3, 4, 5, 6] : targetStrings;
+      boxDict = engine.getScaleNotes3NPS(preset.key, preset.scale, preset.startFret, activeStrs);
+      lastActiveBoxFrets = {
+        for (final int s in activeStrs) s: (boxDict[s] ?? const <int>[]).toSet(),
+      };
     } else if (preset.system == "Custom Notes-Per-String") {
-      // Strict parse. Order: first value = string 1 (high e), last = string 6.
-      // An invalid text gives plain 3-per-string here; the screen shows the
-      // error and keeps the last valid profile, so this is only a safety net.
       final List<int> npsProfile = NpsProfile.parse(preset.customNps).counts;
-      boxDict = engine.getScaleNotesCustomNPS(preset.key, preset.scale, preset.startFret, targetStrings.isEmpty ? [1, 2, 3, 4, 5, 6] : targetStrings, npsProfile);
+      final List<int> activeStrs = targetStrings.isEmpty ? [1, 2, 3, 4, 5, 6] : targetStrings;
+      boxDict = engine.getScaleNotesCustomNPS(preset.key, preset.scale, preset.startFret, activeStrs, npsProfile);
+      lastActiveBoxFrets = {
+        for (final int s in activeStrs) s: (boxDict[s] ?? const <int>[]).toSet(),
+      };
     } else {
-      boxDict = engine.getScaleNotesBox(preset.key, preset.scale, preset.startFret, targetStrings.isEmpty ? [1, 2, 3, 4, 5, 6] : targetStrings);
+      final List<int> activeStrs = targetStrings.isEmpty ? [1, 2, 3, 4, 5, 6] : targetStrings;
+      boxDict = engine.getScaleNotesBox(preset.key, preset.scale, preset.startFret, activeStrs);
+      lastActiveBoxFrets = {
+        for (final int s in activeStrs) s: (boxDict[s] ?? const <int>[]).toSet(),
+      };
     }
 
     List<List<int>> currentSequence = [];
@@ -342,10 +387,10 @@ class TabSequenceBuilder {
       final int target = (int.tryParse(preset.fragment) ?? 1).clamp(1, 6);
       final List<List<int>> base = engine.flattenBoxDict(boxDict, target, target);
       lastBaseNoteCount = base.length;
+      lastFlattenedNoteCount = base.length;
       final bool descending = preset.direction == "Descend -> Ascend" || preset.direction == "One-Way (Descend)";
 
       if (preset.pathway == "Custom Motif Builder") {
-        // The motif builder handles the direction itself; an empty/unplayable motif stays empty.
         currentSequence = engine.buildSingleStringMotif(boxDict, preset.motifString, target, preset.direction);
       } else {
         List<List<int>> patternNotes;
@@ -368,8 +413,10 @@ class TabSequenceBuilder {
         }
       }
     } else {
+      final List<List<int>> flattenedBase = engine.flattenBoxDict(boxDict, stStr, enStr);
+      lastFlattenedNoteCount = flattenedBase.length;
       List<List<int>> patternNotes;
-      
+
       if (preset.pathway == "Custom Motif Builder") {
         final String motifStr = preset.motifString
             .split(',')
@@ -386,7 +433,7 @@ class TabSequenceBuilder {
           currentSequence = [...patternNotes, ...returnNotes];
         }
       } else {
-        List<List<int>> baseNotes = engine.flattenBoxDict(boxDict, stStr, enStr);
+        List<List<int>> baseNotes = flattenedBase;
         lastBaseNoteCount = baseNotes.length;
         if (preset.pathway == "Custom Sequence (Indices)") {
           String sequenceStr = preset.motifString.isNotEmpty ? preset.motifString : preset.fragment;
@@ -418,11 +465,11 @@ class TabSequenceBuilder {
       if (maxNotes != null && maxNotes > 0 && maxNotes < currentSequence.length) {
         currentSequence = currentSequence.sublist(0, maxNotes);
       }
-      
+
       currentSequence = engine.applyIntervalBreaks(currentSequence, preset.breakInterval, preset.breakLength);
-      
+
       if (preset.endRests > 0) {
-        if (selectionStart != -1 && selectionEnd != -1) {
+        if (selectionStart != -1 && selectionEnd != -1 && selectionStart != selectionEnd) {
           int insertIdx = max(selectionStart, selectionEnd) + 1;
           insertIdx = insertIdx.clamp(0, currentSequence.length);
           currentSequence.insertAll(insertIdx, List.generate(preset.endRests, (_) => [-1, -1]));
@@ -451,14 +498,6 @@ class TabSequenceBuilder {
     return max(1, n);
   }
 
-  /// Notes in one bar for ANY rhythm pattern (it used to be right only for
-  /// 16ths: Straight 8ths in 4/4 is 8 notes, not 16).
-  ///
-  /// * explicit time signature `x/y`: the notes that fill one bar
-  ///   (x * 4 / y quarter notes, so 6/8 is 3 quarters);
-  /// * Auto with [autoNotes] (motif / triplet / index sequence): one bar per
-  ///   cycle of that many notes;
-  /// * Auto otherwise: 4 beats.
   int calculateNotesPerMeasure(String timeSig, String rhythm, {String? customRhythm, int? autoNotes}) {
     final List<String> pattern = parsePatternString(rhythm, customRhythmOverride: customRhythm);
     final TimeSig? sig = TimeSig.parse(timeSig);
@@ -467,8 +506,6 @@ class TabSequenceBuilder {
     return _notesInBeats(pattern, 4.0);
   }
 
-  /// Notes per second of the FASTEST note in the pattern (e.g. the 16ths of a
-  /// gallop), where [notesPerSecond] is the average over the whole pattern.
   double peakNotesPerSecond(int tempo, List<String> pattern) {
     if (pattern.isEmpty || tempo <= 0) return 0.0;
     double shortest = double.infinity;
@@ -478,7 +515,6 @@ class TabSequenceBuilder {
     return shortest <= 0 ? 0.0 : (tempo / 60.0) / shortest;
   }
 
-  /// Average notes per second of a pattern at [tempo] (quarter-note BPM).
   double notesPerSecond(int tempo, List<String> pattern) {
     if (pattern.isEmpty || tempo <= 0) return 0.0;
     double beats = 0.0;

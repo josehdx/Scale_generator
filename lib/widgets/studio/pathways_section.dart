@@ -1,3 +1,5 @@
+// [atomic:ui_honesty_stage4_of_5]
+// [atomic:stage1_context_disabled_controls]
 import 'package:flutter/material.dart';
 import '../../models/motif_token.dart';
 import '../../models/studio_systems.dart';
@@ -21,6 +23,13 @@ class PathwaysSection extends StatelessWidget {
 
   /// Which motif notes repeat a string's last note because the string is short.
   final String? motifWarning;
+
+  /// Contextually greyed-out options in Pathway and Loop Direction dropdowns.
+  final Set<String> disabledPathways;
+  final Map<String, String> disabledPathwayReasons;
+  final Set<String> disabledDirections;
+  final Map<String, String> disabledDirectionReasons;
+  final String? disabledHint;
 
   final ValueChanged<String?> onPathwayChanged;
   final ValueChanged<String?> onDirectionChanged;
@@ -49,6 +58,11 @@ class PathwaysSection extends StatelessWidget {
     this.customSequenceWarning,
     this.motifPaletteSize,
     this.motifWarning,
+    this.disabledPathways = const <String>{},
+    this.disabledPathwayReasons = const <String, String>{},
+    this.disabledDirections = const <String>{},
+    this.disabledDirectionReasons = const <String, String>{},
+    this.disabledHint,
   });
 
   /// "L2" -> "Low 2", "H1" -> "High 1". The stored token stays "L2" (the engine
@@ -181,7 +195,7 @@ class PathwaysSection extends StatelessWidget {
         Align(
           alignment: Alignment.centerRight,
           child: TextButton.icon(
-            onPressed: onClearMotifs,
+            onPressed: motifTokens.isNotEmpty ? onClearMotifs : null,
             icon: const Icon(Icons.delete_sweep, size: 16, color: Colors.redAccent),
             label: const Text("Clear Sequence", style: TextStyle(color: Colors.redAccent)),
           ),
@@ -196,14 +210,41 @@ class PathwaysSection extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(flex: 2, child: StudioDropdown(label: 'Pathway', value: selectedPathway, items: availablePathways, onChanged: onPathwayChanged)),
+            Expanded(
+              flex: 2,
+              child: StudioDropdown(
+                key: const Key('pathway_dropdown'),
+                label: 'Pathway',
+                value: selectedPathway,
+                items: availablePathways,
+                disabledItems: disabledPathways,
+                disabledItemReasons: disabledPathwayReasons,
+                onChanged: onPathwayChanged,
+              ),
+            ),
             const SizedBox(width: 8),
             Expanded(
               flex: 2,
-              child: StudioDropdown(label: 'Loop Direction', value: selectedDirection, items: availableDirections, onChanged: onDirectionChanged),
+              child: StudioDropdown(
+                key: const Key('direction_dropdown'),
+                label: 'Loop Direction',
+                value: selectedDirection,
+                items: availableDirections,
+                disabledItems: disabledDirections,
+                disabledItemReasons: disabledDirectionReasons,
+                onChanged: onDirectionChanged,
+              ),
             ),
           ],
         ),
+        if (disabledHint != null && disabledHint!.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4.0, left: 2.0, right: 2.0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(disabledHint!, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+            ),
+          ),
         if (selectedPathway == "Custom Motif Builder")
           Padding(
             padding: const EdgeInsets.only(top: 8.0),

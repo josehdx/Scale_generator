@@ -1,4 +1,7 @@
+// [atomic:stage2_scale_catalog]
 import 'dart:math';
+
+import 'models/scale_catalog.dart';
 
 /// How well a notes-per-string run matches what was asked for.
 ///
@@ -53,19 +56,7 @@ class ScaleEngine {
     'F#': 6, 'G': 7, 'G#': 8, 'A': 9, 'A#': 10, 'B': 11
   };
 
-  final Map<String, List<int>> scaleFormulas = {
-    'Minor Pentatonic': [0, 3, 5, 7, 10],
-    'Major Pentatonic': [0, 2, 4, 7, 9],
-    'Blues Scale': [0, 3, 5, 6, 7, 10],
-    'Natural Minor': [0, 2, 3, 5, 7, 8, 10],
-    'Major (Ionian)': [0, 2, 4, 5, 7, 9, 11],
-    'Harmonic Minor': [0, 2, 3, 5, 7, 8, 11],
-    'Melodic Minor': [0, 2, 3, 5, 7, 9, 11],
-    'Harmonic Major': [0, 2, 4, 5, 7, 8, 11],
-    'Phrygian Dominant': [0, 1, 4, 5, 7, 8, 10],
-    'Dorian': [0, 2, 3, 5, 7, 9, 10],
-    'Mixolydian': [0, 2, 4, 5, 7, 9, 10]
-  };
+  final Map<String, List<int>> scaleFormulas = ScaleCatalog.formulas;
 
   Map<int, int> openStrings = {1: 64, 2: 59, 3: 55, 4: 50, 5: 45, 6: 40};
 

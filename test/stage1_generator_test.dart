@@ -1,3 +1,4 @@
+// [atomic:stage3_grouped_scale_picker]
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tab_generator/models/lick_preset.dart';
 import 'package:tab_generator/models/preset_sanitizer.dart';
@@ -151,7 +152,7 @@ void main() {
           }
         }
       }
-      expect(runs, 12 * 11 * 21);
+      expect(runs, 12 * ScaleEngine().scaleFormulas.length * 21);
     });
   });
 

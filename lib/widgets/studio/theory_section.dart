@@ -1,9 +1,14 @@
+// [atomic:ui_honesty_stage4_of_5]
+// [atomic:policy_exclusions_stage2]
+// [atomic:stage3_grouped_scale_picker]
+// [atomic:stage1_context_disabled_controls]
 // [atomic:dynamic_fret_label]
 import 'package:flutter/material.dart';
 import '../../models/param_ranges.dart';
 import '../../models/studio_systems.dart';
 import '../../utils/nps_profile.dart';
 import 'nps_editor.dart';
+import 'scale_picker_field.dart';
 import 'studio_components.dart';
 
 class TheorySection extends StatelessWidget {
@@ -22,6 +27,14 @@ class TheorySection extends StatelessWidget {
   final int endString;
   final int startFret;
   final bool isDescending;
+  final bool keyEnabled;
+  final String? keyDisabledReason;
+  final Set<String> disabledSystems;
+  final Map<String, String> disabledSystemReasons;
+  final Set<String> disabledScales;
+  final String? disabledScaleReason;
+  final bool hasManualNotes;
+  final Set<int> activeStrings;
   
   /// Parsed NPS text (counts + error) and the run's fit warnings. The strings
   /// are numbered 1 (high e) to 6 (low E), the same order as the text.
@@ -62,6 +75,14 @@ class TheorySection extends StatelessWidget {
     required this.endString,
     required this.startFret,
     this.isDescending = false,
+    this.keyEnabled = true,
+    this.keyDisabledReason,
+    this.disabledSystems = const <String>{},
+    this.disabledSystemReasons = const <String, String>{},
+    this.disabledScales = const <String>{},
+    this.disabledScaleReason,
+    this.hasManualNotes = true,
+    this.activeStrings = const <int>{1, 2, 3, 4, 5, 6},
     required this.npsParsed,
     required this.npsWarnings,
     required this.onCursorLeft,
@@ -90,7 +111,7 @@ class TheorySection extends StatelessWidget {
             children: [
               Expanded(
                 flex: 3,
-                child: StudioDropdown(
+                child: StudioDropdown( disabledReason: keyDisabledReason,  key: const Key('theory_key_dropdown'), enabled: keyEnabled, 
                   label: 'Key',
                   value: selectedKey,
                   items: availableKeys,
@@ -100,12 +121,14 @@ class TheorySection extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 flex: 5,
-                child: StudioDropdown(
-                  label: 'Scale',
-                  value: selectedScale,
-                  items: availableScales,
-                  onChanged: onScaleChanged,
-                ),
+                child: ScalePickerField(
+                key: const Key('scale_picker_field'),
+                value: selectedScale,
+                availableScales: availableScales,
+                disabledScales: disabledScales,
+                disabledScaleReason: disabledScaleReason,
+                onChanged: onScaleChanged,
+              ),
               ),
               const SizedBox(width: 6),
               Expanded(
@@ -140,7 +163,7 @@ class TheorySection extends StatelessWidget {
           children: [
             Expanded(
               flex: 2,
-              child: StudioDropdown(
+              child: StudioDropdown( disabledItemReasons: disabledSystemReasons,  key: const Key('theory_system_dropdown'), disabledItems: disabledSystems, 
                 label: 'System',
                 value: selectedSystem,
                 items: availableSystems,
@@ -167,10 +190,34 @@ class TheorySection extends StatelessWidget {
                   onChanged: onStartStringChanged,
                 ),
               ),
-              IconButton(
-                icon: const Icon(Icons.swap_horiz, color: Colors.grey),
-                tooltip: 'Swap start and end string',
-                onPressed: onSwapStrings,
+              GestureDetector(
+                key: const Key('theory_swap_strings_tap_guard'),
+                behavior: HitTestBehavior.opaque,
+                onTap: startString == endString
+                    ? () {
+                        final messenger = ScaffoldMessenger.maybeOf(context);
+                        messenger?.hideCurrentSnackBar();
+                        messenger?.showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Start and End string are both $startString — pick two different strings to swap.',
+                            ),
+                            duration: const Duration(seconds: 2),
+                          ),
+                        );
+                      }
+                    : null,
+                child: IconButton(
+                  key: const Key('theory_swap_strings_button'),
+                  icon: Icon(
+                    Icons.swap_horiz,
+                    color: startString != endString ? Colors.grey : Colors.white24,
+                  ),
+                  tooltip: startString != endString
+                      ? 'Swap start and end string'
+                      : 'Select two different strings to swap',
+                  onPressed: startString != endString ? onSwapStrings : null,
+                ),
               ),
               Expanded(
                 child: StudioDropdown(
@@ -192,6 +239,41 @@ class TheorySection extends StatelessWidget {
                 'Run: string $startString to string $endString (${startString > endString ? 'low to high pitch' : 'high to low pitch'}). '
                 'Loop Direction follows the string order.',
                 style: const TextStyle(fontSize: 11, color: Colors.grey),
+              ),
+            ),
+          )
+        else if (!isManualMode && selectedSystem != StudioSystems.singleString && startString == endString)
+          Padding(
+            padding: const EdgeInsets.only(top: 4.0, left: 2.0, right: 2.0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Single string selected (string $startString only). Pick two different strings to enable 2-string motifs or descending sweeps.',
+                style: const TextStyle(fontSize: 11, color: Colors.grey),
+              ),
+            ),
+          ),
+        if (!isManualMode && selectedSystem == StudioSystems.customNps && activeStrings.length < 6)
+          Padding(
+            padding: const EdgeInsets.only(top: 4.0, left: 2.0, right: 2.0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Active range uses strings ${(activeStrings.toList()..sort()).join(', ')} only — other NPS string counts are ignored.',
+                key: const Key('custom_nps_inactive_strings_hint'),
+                style: const TextStyle(fontSize: 11, color: Colors.amberAccent),
+              ),
+            ),
+          ),
+        if (isManualMode)
+          const Padding(
+            padding: EdgeInsets.only(top: 4.0, left: 2.0, right: 2.0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Duration tip: "16th" follows the Rhythm pattern below; "8th" and "Quarter" lock per-note durations.',
+                key: Key('manual_duration_honesty_hint'),
+                style: TextStyle(fontSize: 11, color: Colors.grey),
               ),
             ),
           ),
@@ -229,7 +311,7 @@ class TheorySection extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                IconButton(icon: const Icon(Icons.arrow_back_ios, size: 18), tooltip: "Move cursor left", onPressed: onCursorLeft),
+                IconButton(icon: const Icon(Icons.arrow_back_ios, size: 18), tooltip: "Move cursor left", onPressed: hasManualNotes ? onCursorLeft : null),
                 DropdownButton<String>(
                   value: manualSelectedDuration,
                   underline: const SizedBox(),
@@ -242,8 +324,8 @@ class TheorySection extends StatelessWidget {
                   onChanged: onManualDurationChanged,
                 ),
                 IconButton(icon: const Icon(Icons.space_bar), tooltip: "Insert a rest at the cursor", onPressed: onInsertRest),
-                IconButton(icon: const Icon(Icons.delete_outline, color: Colors.redAccent), tooltip: "Delete notes...", onPressed: onDeleteMenu),
-                IconButton(icon: const Icon(Icons.arrow_forward_ios, size: 18), tooltip: "Move cursor right", onPressed: onCursorRight),
+                IconButton(icon: const Icon(Icons.delete_outline, color: Colors.redAccent), tooltip: "Delete notes...", onPressed: hasManualNotes ? onDeleteMenu : null),
+                IconButton(icon: const Icon(Icons.arrow_forward_ios, size: 18), tooltip: "Move cursor right", onPressed: hasManualNotes ? onCursorRight : null),
               ]
             )
           ),

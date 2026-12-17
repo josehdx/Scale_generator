@@ -1,3 +1,4 @@
+// [atomic:stage2_scale_catalog]
 import 'dart:convert';
 import 'dart:io';
 
@@ -154,7 +155,7 @@ void main() {
           }
         }
       }
-      expect(runs, 12 * 11 * 5 * strings.length);
+      expect(runs, 12 * engine.scaleFormulas.length * 5 * strings.length);
     }
 
     test('fret window: only scale notes, real strings and frets, deterministic', () => checkRuns(StudioSystems.fretWindow));

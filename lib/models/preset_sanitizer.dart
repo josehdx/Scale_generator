@@ -1,4 +1,6 @@
+// [atomic:option4_stage1_accent_grouping]
 // [atomic:patch_stage_a]
+import '../utils/accent_grouping.dart';
 import '../utils/direction_rules.dart';
 import '../utils/lick_length.dart';
 import '../utils/nps_profile.dart';
@@ -22,32 +24,34 @@ class PresetSanitizer {
   static (LickPreset healedPreset, List<PresetValidationIssue> issues) validateAndSanitize(LickPreset preset) {
     List<PresetValidationIssue> issues = [];
     
-    // 1. The accent pattern has one value per note of the lick (motif tokens,
-    //    indices or triplet; 4 otherwise). The time signature does not matter.
-    final int tokens = LickLength.countTokens(preset.motifString);
-    final int expectedLength = LickLength.of(
+    // 1. Resolve target accent cycle length from AccentGrouping mode.
+    //    Custom mode preserves any length the user entered.
+    final int? expectedLength = AccentGrouping.targetLengthFromFragment(
+      mode: preset.accentGrouping,
       system: preset.system,
       pathway: preset.pathway,
-      motifTokens: tokens,
-      indexCount: tokens,
+      motifString: preset.motifString,
+      timeSignature: preset.timeSignature,
+      customNps: preset.customNps,
+      fragment: preset.fragment,
     );
 
     String sanitizedAccent = preset.customAccentString;
     final List<String> currentAccents =
         preset.customAccentString.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
 
-    // 2. Accent length mismatch
-    if (currentAccents.length != expectedLength) {
+    // 2. Accent length mismatch (skipped when AccentGrouping.custom is active)
+    if (expectedLength != null && currentAccents.length != expectedLength) {
       final bool isAuto = LickLength.isAutoAccent(preset.customAccentString);
       if (isAuto) {
-        // The automatic pattern simply follows the lick: "1,0,0,0..." with N values.
+        // The automatic pattern follows the inherited cycle: "1,0,0,0..." with N values.
         sanitizedAccent = LickLength.autoAccent(expectedLength);
       } else {
         // A pattern the user designed keeps its accents: pad with 0 or cut.
         sanitizedAccent = LickLength.resizeAccent(preset.customAccentString, expectedLength);
         issues.add(PresetValidationIssue(
           field: "customAccentString",
-          message: "Accent pattern had ${currentAccents.length} values for a lick of $expectedLength notes. Resized to $expectedLength.",
+          message: "Accent pattern had ${currentAccents.length} values for a group of $expectedLength notes. Resized to $expectedLength.",
         ));
       }
     }
@@ -62,33 +66,9 @@ class PresetSanitizer {
       return (preset, []);
     }
 
-    LickPreset healed = LickPreset(
-      id: preset.id,
-      name: preset.name,
-      key: preset.key,
-      scale: preset.scale,
-      tuning: preset.tuning,
-      system: preset.system,
-      fragment: preset.fragment,
-      customNps: preset.customNps,
-      startFret: preset.startFret,
-      pathway: preset.pathway,
-      direction: preset.direction,
-      motifString: preset.motifString,
-      rhythm: preset.rhythm,
-      customRhythmString: preset.customRhythmString,
+    final LickPreset healed = preset.copyWith(
       customAccentString: sanitizedAccent,
-      manualTabString: preset.manualTabString,
-      timeSignature: preset.timeSignature,
-      tempo: preset.tempo,
-      measuresPerLine: preset.measuresPerLine,
-      breakInterval: preset.breakInterval,
       breakLength: sanitizedBreakLength,
-      endRests: preset.endRests,
-      tabOutput: preset.tabOutput,
-      instrumentIndex: preset.instrumentIndex,
-      patternMultiplier: preset.patternMultiplier,
-      createdAt: preset.createdAt,
     );
 
     return (healed, issues);
@@ -124,6 +104,7 @@ class PresetSanitizer {
     required Set<String> timeSignatures,
     required Set<String> rhythms,
     required Set<int> instrumentIndexes,
+    Set<String>? accentGroupings,
   }) {
     String pick(String v, Set<String> options, String fallback) =>
         options.contains(v) ? v : (options.contains(fallback) ? fallback : options.first);
@@ -162,6 +143,11 @@ class PresetSanitizer {
       instrumentIndex: instrumentIndexes.contains(p.instrumentIndex) ? p.instrumentIndex : instrumentIndexes.first,
       // Canonical "a,b,c,d,e,f" (string 1 to 6); an invalid text becomes plain 3 per string.
       customNps: _healNps(p.customNps),
+      accentGrouping: pick(
+        p.accentGrouping,
+        accentGroupings ?? AccentGrouping.allSet,
+        AccentGrouping.autoLick,
+      ),
       customAccentString: p.customAccentString.trim().isEmpty ? "1,0,0,0" : p.customAccentString,
       customRhythmString: p.customRhythmString.trim().isEmpty ? "16,16,8" : p.customRhythmString,
     );

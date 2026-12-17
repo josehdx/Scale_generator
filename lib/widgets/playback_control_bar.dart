@@ -1,13 +1,12 @@
+// [atomic:ui_honesty_stage2_of_4]
 // [atomic:patch_stage_c]
 import 'package:flutter/material.dart';
 import '../models/gp_track.dart';
+import '../models/param_ranges.dart';
+import '../utils/studio_control_rules.dart';
 
 /// A reusable playback toolbar used by both the main Tab Studio and the GP Viewer.
-/// All GP-Viewer-specific parameters ([isPaused], [gpLoopMode], [onCycleLoopMode])
-/// are optional and default to inert values so the main-studio call site requires
-/// zero changes.
 class PlaybackControlBar extends StatelessWidget {
-  // --- Core params (used by main studio + GP viewer) ---
   final bool isPlaying;
   final bool isMidiReady;
   final bool isLooping;
@@ -21,32 +20,35 @@ class PlaybackControlBar extends StatelessWidget {
   final VoidCallback onSave;
   final VoidCallback onCopy;
   final VoidCallback onClearSelection;
-  /// Called when the red cross is tapped a second time (no active selection)
-  /// to reset any resting sections. When null the second-tap action is a no-op.
+
+  /// Called when the red cross is tapped with no active selection to reset
+  /// any remaining loop-gap rests.
   final VoidCallback? onClearRests;
-  /// Whether there are resting sections that can be cleared by a second tap.
   final bool hasRests;
 
-  // --- GP Viewer extensions (all optional, backward-compatible) ---
-  /// True when playback has been paused mid-track (position preserved).
+  // --- GP Viewer extensions (optional, backward-compatible) ---
   final bool isPaused;
-  /// When non-null the bar renders in GP-viewer mode:
-  /// - Play/Pause/Resume button with pause semantics.
-  /// - 3-state loop icon (off -> all -> selection).
   final LoopMode? gpLoopMode;
-  /// Callback that cycles [gpLoopMode] through off -> all -> selection -> off.
-  /// Required when [gpLoopMode] is non-null.
   final VoidCallback? onCycleLoopMode;
-  /// Rewinds playback position to note 0.
   final VoidCallback? onRewind;
-  /// Current playback speed multiplier (e.g. 1.0).
   final double? speedMultiplier;
-  /// Callback to change playback speed multiplier.
   final ValueChanged<double>? onSpeedChanged;
-  /// Number of dynamic rests inserted at selection / end.
   final int? endRests;
-  /// Callback to adjust rest count.
   final ValueChanged<int>? onEndRestsChanged;
+
+  // --- UI honesty extensions (optional, backward-compatible) ---
+  /// Active Note-by-Note Trainer count/total shown as a visible status pill so
+  /// collapsed trainer sections never limit playback silently.
+  final int? trainerActiveCount;
+  final int? trainerTotalCount;
+  final String trainerUnitLabel;
+  final VoidCallback? onTrainerBadgeTapped;
+
+  /// True in Manual Entry where a single selected beat doubles as the cursor.
+  final bool singleSelectionIsCursor;
+
+  /// Whether GP Viewer can enter `LoopMode.selection` on the next loop tap.
+  final bool canLoopSelection;
 
   const PlaybackControlBar({
     super.key,
@@ -65,7 +67,6 @@ class PlaybackControlBar extends StatelessWidget {
     required this.onClearSelection,
     this.onClearRests,
     this.hasRests = false,
-    // GP-viewer extensions
     this.isPaused = false,
     this.gpLoopMode,
     this.onCycleLoopMode,
@@ -74,10 +75,26 @@ class PlaybackControlBar extends StatelessWidget {
     this.onSpeedChanged,
     this.endRests,
     this.onEndRestsChanged,
+    this.trainerActiveCount,
+    this.trainerTotalCount,
+    this.trainerUnitLabel = 'notes',
+    this.onTrainerBadgeTapped,
+    this.singleSelectionIsCursor = false,
+    this.canLoopSelection = true,
   });
 
-  // --- Helpers ---
-  /// Icon for the current [LoopMode].
+  void _explainDisabledTap(BuildContext context, String reason) {
+    final ScaffoldMessengerState? messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(reason),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
   IconData _loopIcon(LoopMode mode) {
     switch (mode) {
       case LoopMode.off:
@@ -89,7 +106,6 @@ class PlaybackControlBar extends StatelessWidget {
     }
   }
 
-  /// Accent colour for the loop icon based on [LoopMode].
   Color _loopColor(LoopMode mode) {
     switch (mode) {
       case LoopMode.off:
@@ -101,21 +117,84 @@ class PlaybackControlBar extends StatelessWidget {
     }
   }
 
-  /// Tooltip string for the current [LoopMode].
   String _loopTooltip(LoopMode mode) {
     switch (mode) {
       case LoopMode.off:
         return 'Loop off (tap: loop the whole song)';
       case LoopMode.all:
-        return 'Looping the whole song (tap: loop the selection)';
+        return canLoopSelection
+            ? 'Looping the whole song (tap: loop the selection)'
+            : 'Looping the whole song (tap: loop off)';
       case LoopMode.selection:
         return 'Looping the selection (tap: loop off)';
     }
   }
 
-  // --- Build ---
+  Widget _buildLoopGapControl() {
+    final int currentRests = endRests ?? 0;
+    return Tooltip(
+      message: 'Silent 16th-note rests added after the selection / song, '
+          'so loops have a gap before they repeat',
+      child: Container(
+        key: const Key('playback_loop_gap_pill'),
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        decoration: BoxDecoration(
+          color: Colors.grey.shade800,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.only(left: 6),
+              child: Text('Loop gap:', style: TextStyle(fontSize: 11, color: Colors.grey)),
+            ),
+            IconButton(
+              key: const Key('playback_fewer_rests_button'),
+              tooltip: 'Fewer rests',
+              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+              padding: EdgeInsets.zero,
+              icon: Icon(
+                Icons.remove_circle_outline,
+                size: 20,
+                color: currentRests > 0 ? Colors.white70 : Colors.white24,
+              ),
+              onPressed: currentRests > 0
+                  ? () => onEndRestsChanged!(currentRests - 1)
+                  : null,
+            ),
+            Text(
+              '$currentRests',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: Colors.amberAccent,
+              ),
+            ),
+            IconButton(
+              key: const Key('playback_more_rests_button'),
+              tooltip: 'More rests',
+              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+              padding: EdgeInsets.zero,
+              icon: Icon(
+                Icons.add_circle_outline,
+                size: 20,
+                color: currentRests < ParamRanges.endRests.max
+                    ? Colors.white70
+                    : Colors.white24,
+              ),
+              onPressed: currentRests < ParamRanges.endRests.max
+                  ? () => onEndRestsChanged!(currentRests + 1)
+                  : null,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _showSpeedDialog(BuildContext context) {
-    if (onSpeedChanged == null) return;
+    if (onSpeedChanged == null || !hasSequence) return;
     double current = speedMultiplier ?? 1.0;
 
     showModalBottomSheet(
@@ -255,7 +334,11 @@ class PlaybackControlBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool gpMode = gpLoopMode != null;
-    
+    final bool showTrainerBadge = trainerActiveCount != null &&
+        trainerTotalCount != null &&
+        trainerTotalCount! > 0;
+    final bool hasActiveRests = hasRests || (endRests ?? 0) > 0;
+
     String playLabel;
     if (hasSelection) {
       if (selectionStart == selectionEnd) {
@@ -277,26 +360,27 @@ class PlaybackControlBar extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // --- Rewind Button (reset to note 0, double-tap to deselect) ---
                 if (onRewind != null) ...[
                   Tooltip(
                     message: 'Rewind to the beginning',
                     child: InkWell(
-                      onTap: onRewind,
-                      onDoubleTap: onClearSelection,
+                      onTap: hasSequence ? onRewind : null,
+                      onDoubleTap: hasSequence ? onClearSelection : null,
                       borderRadius: BorderRadius.circular(20),
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
-                        child: Icon(Icons.first_page, color: Colors.white, size: 26),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
+                        child: Icon(
+                          Icons.first_page,
+                          color: hasSequence ? Colors.white : Colors.white24,
+                          size: 26,
+                        ),
                       ),
                     ),
                   ),
                   const SizedBox(width: 4),
                 ],
 
-                // --- Play / Pause / Resume / Stop ---
                 if (isPlaying)
-                  // GP mode = Pause; legacy mode = Stop
                   ElevatedButton.icon(
                     onPressed: gpMode ? onPlay : onStop,
                     icon: Icon(gpMode ? Icons.pause : Icons.stop),
@@ -328,91 +412,147 @@ class PlaybackControlBar extends StatelessWidget {
                   ),
                 const SizedBox(width: 4),
 
-                // --- Stop (GP mode only = separate from Pause) ---
                 if (gpMode)
                   IconButton(
                     icon: const Icon(Icons.stop_circle_outlined),
                     color: Colors.redAccent,
+                    disabledColor: Colors.white24,
                     tooltip: 'Stop & Reset',
-                    onPressed: onStop,
+                    onPressed: hasSequence ? onStop : null,
                   ),
                 const SizedBox(width: 4),
 
-                // --- Loop toggle ---
                 if (gpMode)
                   IconButton(
-                    icon: Icon(_loopIcon(gpLoopMode!),
-                        color: _loopColor(gpLoopMode!)),
+                    icon: Icon(
+                      _loopIcon(gpLoopMode!),
+                      color: hasSequence ? _loopColor(gpLoopMode!) : Colors.white24,
+                    ),
                     tooltip: _loopTooltip(gpLoopMode!),
-                    onPressed: onCycleLoopMode ?? onToggleLoop,
+                    onPressed: hasSequence ? (onCycleLoopMode ?? onToggleLoop) : null,
                   )
                 else
                   IconButton(
-                    icon: Icon(isLooping ? Icons.repeat_on : Icons.repeat,
-                        color: isLooping ? Colors.amberAccent : Colors.grey),
+                    icon: Icon(
+                      isLooping ? Icons.repeat_on : Icons.repeat,
+                      color: isLooping ? Colors.amberAccent : Colors.grey,
+                    ),
                     tooltip: isLooping ? 'Looping ON' : 'Looping OFF',
                     onPressed: onToggleLoop,
                   ),
 
-                // --- Speed Multiplier Button ---
                 if (speedMultiplier != null) ...[
                   const SizedBox(width: 4),
-                  InkWell(
-                    onTap: () => _showSpeedDialog(context),
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-                      alignment: Alignment.center,
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade800,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: (speedMultiplier != 1.0)
-                              ? Colors.blueAccent
-                              : Colors.grey.shade700,
-                          width: 1,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.speed, size: 14, color: Colors.blueAccent),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${(speedMultiplier ?? 1.0).toStringAsFixed(2)}x',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: (speedMultiplier != 1.0)
-                                  ? Colors.blueAccent
-                                  : Colors.white,
-                            ),
+                  Opacity(
+                    opacity: hasSequence ? 1.0 : 0.45,
+                    child: InkWell(
+                      onTap: hasSequence ? () => _showSpeedDialog(context) : null,
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade800,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: (speedMultiplier != 1.0)
+                                ? Colors.blueAccent
+                                : Colors.grey.shade700,
+                            width: 1,
                           ),
-                        ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.speed, size: 14, color: Colors.blueAccent),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${(speedMultiplier ?? 1.0).toStringAsFixed(2)}x',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: (speedMultiplier != 1.0)
+                                    ? Colors.blueAccent
+                                    : Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ],
 
-                // --- Studio-only actions (hidden in GP mode) ---
                 if (!gpMode) ...[
-                  IconButton(
-                    icon: const Icon(Icons.bookmark_add),
-                    tooltip: 'Save Preset',
-                    onPressed: onSave,
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: !hasSequence
+                        ? () => _explainDisabledTap(
+                              context,
+                              StudioControlRules.emptySequenceActionReason,
+                            )
+                        : null,
+                    child: IconButton(
+                      key: const Key('playback_save_preset_button'),
+                      icon: const Icon(Icons.bookmark_add),
+                      tooltip: hasSequence ? 'Save Preset' : 'Generate notes first to save',
+                      onPressed: hasSequence ? onSave : null,
+                    ),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.copy),
-                    tooltip: 'Copy Output',
-                    onPressed: onCopy,
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: !hasSequence
+                        ? () => _explainDisabledTap(
+                              context,
+                              StudioControlRules.emptySequenceActionReason,
+                            )
+                        : null,
+                    child: IconButton(
+                      key: const Key('playback_copy_output_button'),
+                      icon: const Icon(Icons.copy),
+                      tooltip: hasSequence ? 'Copy Output' : 'Generate notes first to copy',
+                      onPressed: hasSequence ? onCopy : null,
+                    ),
                   ),
                 ],
               ],
             ),
           ),
 
-          // --- Loop mode label (GP mode) ---
+          if (showTrainerBadge)
+            Padding(
+              padding: const EdgeInsets.only(top: 3.0),
+              child: InkWell(
+                key: const Key('playback_trainer_status_badge'),
+                onTap: onTrainerBadgeTapped,
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: Colors.teal.shade900.withValues(alpha: 0.55),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: Colors.tealAccent.withValues(alpha: 0.45)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.school, size: 12, color: Colors.tealAccent),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Trainer: $trainerActiveCount / $trainerTotalCount $trainerUnitLabel',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.tealAccent,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
           if (gpMode && gpLoopMode != LoopMode.off)
             Padding(
               padding: const EdgeInsets.only(top: 2.0),
@@ -426,7 +566,6 @@ class PlaybackControlBar extends StatelessWidget {
               ),
             ),
 
-          // --- Selection range indicator & Rest controls ---
           if (hasSelection)
             Padding(
               padding: const EdgeInsets.only(top: 2.0),
@@ -437,50 +576,13 @@ class PlaybackControlBar extends StatelessWidget {
                 children: [
                   Text(
                     selectionStart == selectionEnd
-                        ? 'Note ${selectionStart + 1} selected'
+                        ? (singleSelectionIsCursor
+                            ? 'Cursor at Note ${selectionStart + 1}'
+                            : 'Note ${selectionStart + 1} selected')
                         : 'Notes ${selectionStart + 1} - ${selectionEnd + 1}',
                     style: const TextStyle(fontSize: 11, color: Colors.cyanAccent),
                   ),
-                  if (onEndRestsChanged != null)
-                    Tooltip(
-                      message: 'Silent 16th-note rests added after the selection / song, '
-                          'so loops have a gap before they repeat',
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade800,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Padding(
-                              padding: EdgeInsets.only(left: 6),
-                              child: Text('Loop gap:', style: TextStyle(fontSize: 11, color: Colors.grey)),
-                            ),
-                            IconButton(
-                              tooltip: 'Fewer rests',
-                              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-                              padding: EdgeInsets.zero,
-                              icon: Icon(Icons.remove_circle_outline,
-                                  size: 20, color: (endRests ?? 0) > 0 ? Colors.white70 : Colors.white24),
-                              onPressed: (endRests ?? 0) > 0 ? () => onEndRestsChanged!((endRests ?? 0) - 1) : null,
-                            ),
-                            Text(
-                              '${endRests ?? 0}',
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.amberAccent),
-                            ),
-                            IconButton(
-                              tooltip: 'More rests',
-                              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-                              padding: EdgeInsets.zero,
-                              icon: const Icon(Icons.add_circle_outline, size: 20, color: Colors.white70),
-                              onPressed: () => onEndRestsChanged!((endRests ?? 0) + 1),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                  if (onEndRestsChanged != null) _buildLoopGapControl(),
                   IconButton(
                     tooltip: 'Clear selection',
                     constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
@@ -492,26 +594,39 @@ class PlaybackControlBar extends StatelessWidget {
               ),
             ),
 
-          // --- Secondary clear: shown when there's no selection but rests remain ---
-          if (!hasSelection && hasRests)
+          if (!hasSelection && hasActiveRests)
             Padding(
               padding: const EdgeInsets.only(top: 2.0),
-              child: Tooltip(
-                message: 'Clear resting sections',
-                child: IconButton(
-                  constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-                  padding: EdgeInsets.zero,
-                  icon: const Icon(Icons.cancel, size: 22, color: Colors.redAccent),
-                  onPressed: onClearRests,
-                ),
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                children: [
+                  if (onEndRestsChanged != null && (endRests ?? 0) > 0)
+                    _buildLoopGapControl(),
+                  if (onClearRests != null)
+                    Tooltip(
+                      message: 'Clear resting sections',
+                      child: IconButton(
+                        key: const Key('playback_clear_rests_button'),
+                        constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                        padding: EdgeInsets.zero,
+                        icon: const Icon(Icons.cancel, size: 22, color: Colors.redAccent),
+                        onPressed: onClearRests,
+                      ),
+                    ),
+                ],
               ),
             ),
+
           if (hasSelection && selectionStart == selectionEnd)
-            const Padding(
-              padding: EdgeInsets.only(top: 2.0),
+            Padding(
+              padding: const EdgeInsets.only(top: 2.0),
               child: Text(
-                'Tap another note to select a range',
-                style: TextStyle(fontSize: 10, color: Colors.grey),
+                singleSelectionIsCursor
+                    ? 'Fret taps insert after cursor — tap another note to select a range'
+                    : 'Tap another note to select a range',
+                style: const TextStyle(fontSize: 10, color: Colors.grey),
               ),
             ),
         ],

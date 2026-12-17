@@ -1,3 +1,5 @@
+// [atomic:ui_honesty_stage3_of_5]
+// [atomic:policy_exclusions_stage2]
 // [atomic:patch_stage_c]
 // [atomic:patch_stage_a]
 import 'package:flutter/material.dart';
@@ -169,24 +171,38 @@ class _SavedPresetsScreenState extends State<SavedPresetsScreen> with AutomaticK
     });
   }
 
+  void _explainDisabledPresetAction(String message) {
+    final ScaffoldMessengerState? messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(message),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
   void _handlePlayStop() {
     if (widget.isPreviewPlaying) {
       widget.onStopPreview();
     } else {
-      final list = _sortedPresets;
+      final list = _filteredPresets;
+      if (list.isEmpty) return;
       if (widget.activePreviewId != null) {
         final preset = list.firstWhere(
-            (p) => p.id == widget.activePreviewId,
-            orElse: () => list.first);
+          (p) => p.id == widget.activePreviewId,
+          orElse: () => list.first,
+        );
         widget.onPlayPreview(preset);
-      } else if (list.isNotEmpty) {
+      } else {
         widget.onPlayPreview(list.first);
       }
     }
   }
 
   void _handleNext() {
-    final list = _sortedPresets;
+    final list = _filteredPresets;
     if (list.isEmpty) return;
     int idx = list.indexWhere((p) => p.id == widget.activePreviewId);
     if (idx == -1 || idx == list.length - 1) {
@@ -197,7 +213,7 @@ class _SavedPresetsScreenState extends State<SavedPresetsScreen> with AutomaticK
   }
 
   void _handlePrev() {
-    final list = _sortedPresets;
+    final list = _filteredPresets;
     if (list.isEmpty) return;
     int idx = list.indexWhere((p) => p.id == widget.activePreviewId);
     if (idx == -1 || idx == 0) {
@@ -317,10 +333,19 @@ class _SavedPresetsScreenState extends State<SavedPresetsScreen> with AutomaticK
                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                     Row(
                       children: [
-                        OutlinedButton.icon(
-                          icon: const Icon(Icons.file_upload, size: 16),
-                          label: const Text("Export All"),
-                          onPressed: () => widget.onExportPresets(_sortedPresets),
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: widget.savedPresets.isEmpty
+                              ? () => _explainDisabledPresetAction('Save or import a preset first to export.')
+                              : null,
+                          child: OutlinedButton.icon(
+                            key: const Key('saved_presets_export_all_button'),
+                            icon: const Icon(Icons.file_upload, size: 16),
+                            label: const Text("Export All"),
+                            onPressed: widget.savedPresets.isNotEmpty
+                                ? () => widget.onExportPresets(_sortedPresets)
+                                : null,
+                          ),
                         ),
                         const SizedBox(width: 8),
                         OutlinedButton.icon(
@@ -420,12 +445,16 @@ class _SavedPresetsScreenState extends State<SavedPresetsScreen> with AutomaticK
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 IconButton(
+                  key: const Key('saved_presets_prev_button'),
                   icon: const Icon(Icons.skip_previous, size: 28),
-                  tooltip: 'Previous Preset',
-                  onPressed: _handlePrev,
+                  tooltip: _filteredPresets.length >= 2
+                      ? 'Previous Preset'
+                      : 'Need at least 2 visible presets to cycle',
+                  onPressed: _filteredPresets.length >= 2 ? _handlePrev : null,
                 ),
                 const SizedBox(width: 16),
                 ElevatedButton.icon(
+                  key: const Key('saved_presets_play_preview_button'),
                   icon: Icon(widget.isPreviewPlaying ? Icons.stop : Icons.play_arrow),
                   label: Text(widget.isPreviewPlaying ? "Stop Preview" : "Play Preview"),
                   style: ElevatedButton.styleFrom(
@@ -433,13 +462,18 @@ class _SavedPresetsScreenState extends State<SavedPresetsScreen> with AutomaticK
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                   ),
-                  onPressed: _handlePlayStop,
+                  onPressed: (widget.isPreviewPlaying || _filteredPresets.isNotEmpty)
+                      ? _handlePlayStop
+                      : null,
                 ),
                 const SizedBox(width: 16),
                 IconButton(
+                  key: const Key('saved_presets_next_button'),
                   icon: const Icon(Icons.skip_next, size: 28),
-                  tooltip: 'Next Preset',
-                  onPressed: _handleNext,
+                  tooltip: _filteredPresets.length >= 2
+                      ? 'Next Preset'
+                      : 'Need at least 2 visible presets to cycle',
+                  onPressed: _filteredPresets.length >= 2 ? _handleNext : null,
                 ),
                 const SizedBox(width: 8),
                 IconButton(

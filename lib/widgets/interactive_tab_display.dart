@@ -1,3 +1,7 @@
+// [atomic:ui_honesty_stage5_of_5]
+// [atomic:ui_honesty_stage4_of_5]
+// [atomic:ui_honesty_stage2_of_4]
+// [atomic:trainer_selection_stage1]
 // [atomic:patch_stage_c]
 // [atomic:patch_stage_a]
 import 'dart:math';
@@ -138,6 +142,10 @@ class InteractiveTabDisplay extends StatefulWidget {
   final ValueNotifier<int>? playingIndexNotifier;
   final int selectionStart;
   final int selectionEnd;
+
+  /// Optional inclusive cutoff index for Note-by-Note Trainer when scoped to a
+  /// selected group (or full track in GP Viewer). `-1` disables the split highlight.
+  final int trainerEndIndex;
   final String tuningStr;
   final Function(int index) onBeatTapped;
   final List<int>? measureEndIndices;
@@ -159,6 +167,7 @@ class InteractiveTabDisplay extends StatefulWidget {
     this.playingIndexNotifier,
     required this.selectionStart,
     required this.selectionEnd,
+    this.trainerEndIndex = -1,
     required this.tuningStr,
     required this.onBeatTapped,
     this.measureEndIndices,
@@ -532,20 +541,37 @@ class _InteractiveTabDisplayState extends State<InteractiveTabDisplay> {
     }
   }
 
-  Widget _buildBeatLayout(bool isPlaying, bool isSelected, BeatRenderData data, int beatIndex) {
-    return GestureDetector(
-      onTap: () => widget.onBeatTapped(beatIndex),
+  Widget _buildBeatLayout(
+    bool isPlaying,
+    bool isSelected,
+    BeatRenderData data,
+    int beatIndex, {
+    bool isTrainerActive = false,
+    bool isTrainerLocked = false,
+  }) {
+    final Color bgColor = isPlaying
+        ? Colors.amber.shade400
+        : (isTrainerActive
+            ? Colors.teal.shade600.withValues(alpha: 0.75)
+            : (isTrainerLocked
+                ? Colors.blueGrey.shade800.withValues(alpha: 0.45)
+                : (isSelected
+                    ? Colors.blue.shade700.withValues(alpha: 0.6)
+                    : Colors.transparent)));
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: 'Beat ${beatIndex + 1}',
+      child: GestureDetector(
+        key: ValueKey<String>('tab_beat_$beatIndex'),
+        onTap: () => widget.onBeatTapped(beatIndex),
       behavior: HitTestBehavior.opaque,
       child: Container(
         padding: EdgeInsets.zero,
         constraints: const BoxConstraints(minWidth: 30.0),
         alignment: Alignment.topCenter,
         decoration: BoxDecoration(
-          color: isPlaying
-              ? Colors.amber.shade400
-              : (isSelected
-                  ? Colors.blue.shade700.withValues(alpha: 0.6)
-                  : Colors.transparent),
+          color: bgColor,
           borderRadius: BorderRadius.circular(2),
         ),
         child: CustomPaint(
@@ -600,9 +626,13 @@ class _InteractiveTabDisplayState extends State<InteractiveTabDisplay> {
                       fontWeight: FontWeight.bold,
                       color: isPlaying
                           ? (hasNote ? Colors.black : Colors.black38)
-                          : (isSelected
-                              ? Colors.cyanAccent
-                              : Colors.greenAccent),
+                          : (isTrainerActive
+                              ? Colors.white
+                              : (isTrainerLocked
+                                  ? Colors.white38
+                                  : (isSelected
+                                      ? Colors.cyanAccent
+                                      : Colors.greenAccent))),
                     ),
                   ),
                 );
@@ -610,6 +640,7 @@ class _InteractiveTabDisplayState extends State<InteractiveTabDisplay> {
             ],
           ),
         ),
+      ),
       ),
     );
   }
@@ -677,10 +708,32 @@ class _InteractiveTabDisplayState extends State<InteractiveTabDisplay> {
                             final int beatIndex = sys.start + horizontalIndex;
                             final BeatRenderData data = _cachedRenderData[beatIndex];
 
-                            final bool isSelected = (widget.selectionStart != -1 &&
+                            final int selMin = (widget.selectionStart != -1 && widget.selectionEnd != -1)
+                                ? min(widget.selectionStart, widget.selectionEnd)
+                                : -1;
+                            final int selMax = (widget.selectionStart != -1 && widget.selectionEnd != -1)
+                                ? max(widget.selectionStart, widget.selectionEnd)
+                                : -1;
+                            final bool isSelected = (selMin != -1 &&
                                 _effectiveSelectionEnd != -1 &&
-                                beatIndex >= min(widget.selectionStart, widget.selectionEnd) &&
+                                beatIndex >= selMin &&
                                 beatIndex <= _effectiveSelectionEnd);
+                            final bool hasSelectionTrainerSplit = isSelected &&
+                                widget.trainerEndIndex >= selMin &&
+                                widget.trainerEndIndex < selMax;
+                            final bool hasAnchorTrainerSplit = selMin != -1 &&
+                                selMin == selMax &&
+                                widget.trainerEndIndex >= selMin &&
+                                widget.trainerEndIndex < widget.sequence.length - 1;
+                            final bool hasTrackTrainerSplit = selMin == -1 &&
+                                widget.trainerEndIndex >= 0 &&
+                                widget.trainerEndIndex < widget.sequence.length - 1;
+                            final bool isTrainerActive = (hasSelectionTrainerSplit && beatIndex <= widget.trainerEndIndex) ||
+                                (hasAnchorTrainerSplit && beatIndex >= selMin && beatIndex <= widget.trainerEndIndex) ||
+                                (hasTrackTrainerSplit && beatIndex <= widget.trainerEndIndex);
+                            final bool isTrainerLocked = (hasSelectionTrainerSplit && beatIndex > widget.trainerEndIndex) ||
+                                (hasAnchorTrainerSplit && (beatIndex < selMin || beatIndex > widget.trainerEndIndex)) ||
+                                (hasTrackTrainerSplit && beatIndex > widget.trainerEndIndex);
 
                             return Row(
                               mainAxisSize: MainAxisSize.min,
@@ -689,11 +742,25 @@ class _InteractiveTabDisplayState extends State<InteractiveTabDisplay> {
                                   ValueListenableBuilder<bool>(
                                     valueListenable: _beatNotifiers[beatIndex],
                                     builder: (context, isPlaying, _) {
-                                      return _buildBeatLayout(isPlaying, isSelected, data, beatIndex);
+                                      return _buildBeatLayout(
+                                        isPlaying,
+                                        isSelected,
+                                        data,
+                                        beatIndex,
+                                        isTrainerActive: isTrainerActive,
+                                        isTrainerLocked: isTrainerLocked,
+                                      );
                                     }
                                   )
                                 else
-                                  _buildBeatLayout(beatIndex == widget.currentPlayingIndex, isSelected, data, beatIndex),
+                                  _buildBeatLayout(
+                                    beatIndex == widget.currentPlayingIndex,
+                                    isSelected,
+                                    data,
+                                    beatIndex,
+                                    isTrainerActive: isTrainerActive,
+                                    isTrainerLocked: isTrainerLocked,
+                                  ),
                                 
                                 if (data.isMeasureEnd)
                                   Column(

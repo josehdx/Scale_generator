@@ -1,5 +1,10 @@
+// [atomic:ui_honesty_stage2_of_4]
+// [atomic:stage1_context_disabled_controls]
+// [atomic:option4_stage2_accent_grouping_ui]
 import 'package:flutter/material.dart';
 import '../../models/param_ranges.dart';
+import '../../utils/accent_grouping.dart';
+import '../../utils/studio_control_rules.dart';
 import 'studio_components.dart';
 
 class FormattingSection extends StatelessWidget {
@@ -12,8 +17,7 @@ class FormattingSection extends StatelessWidget {
   final int patternMultiplier;
   final String currentNps;
 
-  /// Notes/sec of the fastest note when it differs from the average (e.g. the
-  /// 16ths of a gallop); null when every note has the same speed.
+  /// Notes/sec of the fastest note when it differs from the average.
   final String? peakNps;
   final TextEditingController customRhythmController;
   final TextEditingController customAccentController;
@@ -23,10 +27,21 @@ class FormattingSection extends StatelessWidget {
   final int breakLength;
   final int endRests;
 
+  /// Optional Accent Grouping inheritance controls.
+  final String selectedAccentGrouping;
+  final List<String> availableAccentGroupings;
+  final Set<String> disabledAccentGroupings;
+  final Map<String, String> disabledAccentGroupingReasons;
+  final ValueChanged<String?>? onAccentGroupingChanged;
+  final String? accentGroupingCaption;
+
+  /// Active lick/group size repeated by `X Pattern` when [patternMultiplier] > 1.
+  final int? lickLengthForMultiplier;
+
   /// Feedback for the free-text fields (null = everything is used as typed).
   final String? customRhythmWarning;
   final String? customAccentWarning;
-  
+
   final ValueChanged<String?> onRhythmChanged;
   final ValueChanged<String?> onTimeSignatureChanged;
   final ValueChanged<int> onTempoChanged;
@@ -68,23 +83,34 @@ class FormattingSection extends StatelessWidget {
     required this.onBreakIntervalChanged,
     required this.onBreakLengthChanged,
     required this.onEndRestsChanged,
+    this.selectedAccentGrouping = AccentGrouping.autoLick,
+    this.availableAccentGroupings = AccentGrouping.all,
+    this.disabledAccentGroupings = const <String>{},
+    this.disabledAccentGroupingReasons = const <String, String>{},
+    this.onAccentGroupingChanged,
+    this.accentGroupingCaption,
+    this.lickLengthForMultiplier,
     this.customRhythmWarning,
     this.customAccentWarning,
   });
 
   @override
   Widget build(BuildContext context) {
+    final String? effectiveAccentWarning = customAccentWarning ??
+        StudioControlRules.lowVelocityAccentNotice(customAccentController.text);
+    final bool breakLengthEnabled = StudioControlRules.isBreakLengthEnabled(breakInterval);
+
     return Column(
       children: [
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Expanded(
-              flex: 5, 
+              flex: 5,
               child: StudioDropdown(
-                label: 'Rhythm', 
-                value: selectedRhythmPattern, 
-                items: availableRhythmPatterns, 
+                label: 'Rhythm',
+                value: selectedRhythmPattern,
+                items: availableRhythmPatterns,
                 onChanged: onRhythmChanged,
               ),
             ),
@@ -92,9 +118,9 @@ class FormattingSection extends StatelessWidget {
             Expanded(
               flex: 3,
               child: StudioDropdown(
-                label: 'Time Sig.', 
-                value: selectedTimeSignature, 
-                items: availableTimeSignatures, 
+                label: 'Time Sig.',
+                value: selectedTimeSignature,
+                items: availableTimeSignatures,
                 onChanged: onTimeSignatureChanged,
               ),
             ),
@@ -107,38 +133,42 @@ class FormattingSection extends StatelessWidget {
             Expanded(
               flex: 4,
               child: StudioStepperField(
-                label: 'Tempo', 
-                value: tempo, 
+                label: 'Tempo',
+                value: tempo,
                 min: ParamRanges.tempo.min,
                 max: ParamRanges.tempo.max,
-                onChanged: onTempoChanged
+                onChanged: onTempoChanged,
               ),
             ),
             const SizedBox(width: 8),
             Expanded(
               flex: 2,
               child: StudioNumberField(
-                label: 'Bars/Row', 
-                value: measuresPerLine, 
+                label: 'Bars/Row',
+                value: measuresPerLine,
                 min: ParamRanges.measuresPerLine.min,
                 max: ParamRanges.measuresPerLine.max,
-                onChanged: onMeasuresChanged
+                onChanged: onMeasuresChanged,
               ),
             ),
             const SizedBox(width: 8),
             Expanded(
               flex: 2,
               child: StudioNumberField(
-                label: 'X Pattern', 
-                value: patternMultiplier, 
+                label: 'X Pattern',
+                value: patternMultiplier,
                 min: ParamRanges.patternMultiplier.min,
                 max: ParamRanges.patternMultiplier.max,
-                onChanged: onPatternMultiplierChanged
+                onChanged: onPatternMultiplierChanged,
               ),
             ),
           ],
         ),
         const _Caption('Bars/Row: bars per line of the tab (0 = the whole tab on one line).'),
+        if (patternMultiplier > 1)
+          _Caption(
+            'X Pattern: repeats each ${lickLengthForMultiplier ?? 4}-note group ${patternMultiplier}x before advancing.',
+          ),
         Padding(
           padding: const EdgeInsets.only(top: 12.0, bottom: 8.0),
           child: Container(
@@ -153,8 +183,8 @@ class FormattingSection extends StatelessWidget {
               children: [
                 const Text("Speed:", style: TextStyle(fontSize: 12, color: Colors.grey)),
                 Text(
-                  peakNps != null ? "$currentNps avg | $peakNps peak notes/sec" : "$currentNps notes/sec", 
-                  style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.blueAccent)
+                  peakNps != null ? "$currentNps avg | $peakNps peak notes/sec" : "$currentNps notes/sec",
+                  style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.blueAccent),
                 ),
               ],
             ),
@@ -172,26 +202,44 @@ class FormattingSection extends StatelessWidget {
               warningText: customRhythmWarning,
             ),
           ),
+        if (onAccentGroupingChanged != null) ...[
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4.0),
+            child: StudioDropdown(
+              key: const Key('accent_grouping_dropdown'),
+              label: 'Accent Grouping',
+              value: selectedAccentGrouping,
+              items: availableAccentGroupings,
+              disabledItems: disabledAccentGroupings,
+              disabledItemReasons: disabledAccentGroupingReasons,
+              onChanged: onAccentGroupingChanged!,
+            ),
+          ),
+          if (accentGroupingCaption != null && accentGroupingCaption!.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8.0),
+              child: _Caption(accentGroupingCaption!),
+            ),
+        ],
         Padding(
           padding: const EdgeInsets.only(bottom: 8.0),
           child: StudioTextField(
+            key: const Key('accent_pattern_text_field'),
             label: "Accent Pattern (1=Max Velocity, 0=Normal)",
-            hintText: "e.g., 1,0,0,0",
+            hintText: "e.g., 1,0,0,0 (or 20-127 MIDI velocity)",
             controller: customAccentController,
             onChanged: onCustomAccentChanged,
             numberList: true,
-            warningText: customAccentWarning,
+            warningText: effectiveAccentWarning,
           ),
         ),
-        // Guitar Sound gets its own full-width row: instrument names can be long,
-        // and it used to crowd out the three number fields below.
-        StudioDropdown(label: 'Guitar Sound', value: selectedInstrumentKey, items: availableInstruments, onChanged: onInstrumentChanged),
+        StudioDropdown(
+          label: 'Guitar Sound',
+          value: selectedInstrumentKey,
+          items: availableInstruments,
+          onChanged: onInstrumentChanged,
+        ),
         const SizedBox(height: 8),
-        // The three fields below used to share one row with Guitar Sound at
-        // flex 4:5:2 (of 11) -- Loop gap got only ~18% of the row's width, too
-        // narrow to show a 2-digit value like "64" in full. They now split an
-        // uncrowded row into three equal thirds (flex 2 for the two fields
-        // inside the amber box = 1 each, flex 1 for Loop gap).
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
@@ -206,18 +254,49 @@ class FormattingSection extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Expanded(child: StudioNumberField(label: 'Inter. Break', value: breakInterval, min: ParamRanges.breakInterval.min, max: ParamRanges.breakInterval.max, onChanged: onBreakIntervalChanged)),
+                    Expanded(
+                      child: StudioNumberField(
+                        label: 'Inter. Break',
+                        value: breakInterval,
+                        min: ParamRanges.breakInterval.min,
+                        max: ParamRanges.breakInterval.max,
+                        onChanged: onBreakIntervalChanged,
+                      ),
+                    ),
                     const SizedBox(width: 6),
-                    Expanded(child: StudioNumberField(label: 'Inter. Length', value: breakLength, min: ParamRanges.breakLength.min, max: ParamRanges.breakLength.max, onChanged: onBreakLengthChanged)),
+                    Expanded(
+                      child: StudioNumberField(
+                        key: const Key('inter_length_number_field'),
+                        label: 'Inter. Length',
+                        value: breakLengthEnabled ? breakLength : 0,
+                        min: ParamRanges.breakLength.min,
+                        max: ParamRanges.breakLength.max,
+                        enabled: breakLengthEnabled,
+                        disabledReason: StudioControlRules.breakLengthDisabledReason,
+                        onChanged: onBreakLengthChanged,
+                      ),
+                    ),
                   ],
                 ),
               ),
             ),
             const SizedBox(width: 8),
-            Expanded(flex: 1, child: StudioNumberField(label: 'Loop gap', value: endRests, min: ParamRanges.endRests.min, max: ParamRanges.endRests.max, onChanged: onEndRestsChanged)),
+            Expanded(
+              flex: 1,
+              child: StudioNumberField(
+                label: 'Loop gap',
+                value: endRests,
+                min: ParamRanges.endRests.min,
+                max: ParamRanges.endRests.max,
+                onChanged: onEndRestsChanged,
+              ),
+            ),
           ],
         ),
-        const _Caption('Inter. Break: pause after every N notes, lasting Inter. Length silent notes (0 in either = no pause). Loop gap: silent notes added at the end, so loops breathe before they repeat.'),
+        const _Caption(
+          'Inter. Break: pause after every N notes, lasting Inter. Length silent notes (0 in either = no pause). '
+          'Loop gap: silent rest notes inserted after the tab or selected group.',
+        ),
       ],
     );
   }

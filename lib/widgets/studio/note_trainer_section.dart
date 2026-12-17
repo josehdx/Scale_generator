@@ -1,5 +1,7 @@
-// [atomic:patch_stage_c]
+// [atomic:ui_honesty_stage2_of_4]
 // [atomic:stage2_note_trainer_studio]
+// [atomic:patch_stage_c]
+// [atomic:trainer_selection_stage1]
 import 'package:flutter/material.dart';
 
 class NoteTrainerSection extends StatelessWidget {
@@ -12,6 +14,19 @@ class NoteTrainerSection extends StatelessWidget {
   final ValueChanged<int>? onSliderChanged;
   final ValueChanged<int>? onSliderChangeEnd;
 
+  /// Optional label describing the active scope (e.g. "Selected group (Notes 11–25)").
+  final String? scopeLabel;
+
+  /// Unit noun shown in subtitle/buttons ("notes" in Studio, "beats" in GP Viewer).
+  final String unitLabel;
+
+  /// Optional override for the final button label (defaults to "Full Tab (N)").
+  final String? fullButtonLabel;
+
+  /// Optional shortcut button label + callback to jump between Main Studio and GP Viewer.
+  final String? quickSwitchLabel;
+  final VoidCallback? onQuickSwitch;
+
   const NoteTrainerSection({
     super.key,
     required this.isEnabled,
@@ -22,19 +37,47 @@ class NoteTrainerSection extends StatelessWidget {
     required this.onNoteCountChanged,
     this.onSliderChanged,
     this.onSliderChangeEnd,
+    this.scopeLabel,
+    this.unitLabel = 'notes',
+    this.fullButtonLabel,
+    this.quickSwitchLabel,
+    this.onQuickSwitch,
   });
 
   @override
   Widget build(BuildContext context) {
     final int safeTotal = totalNotes < 1 ? 1 : totalNotes;
     final int safeCount = noteCount.clamp(1, safeTotal);
-    final bool hasNotes = totalNotes > 0;
+    final bool canTrain = totalNotes >= 2;
     final int effectiveLick = lickLength > 1 ? lickLength : 1;
     final int currentLick = ((safeCount - 1) ~/ effectiveLick) + 1;
     final int noteInLick = ((safeCount - 1) % effectiveLick) + 1;
-    final String lickDetail = effectiveLick > 1
+    final String lickDetail = (scopeLabel == null && effectiveLick > 1)
         ? ' (Lick $currentLick, note $noteInLick/$effectiveLick)'
         : '';
+
+    final String singularUnit =
+        unitLabel.endsWith('s') ? unitLabel.substring(0, unitLabel.length - 1) : unitLabel;
+    final String subtitleText;
+    if (totalNotes <= 0) {
+      subtitleText = scopeLabel != null
+          ? 'No playable $unitLabel in $scopeLabel.'
+          : 'Generate a scale tab first to start training.';
+    } else if (!canTrain) {
+      subtitleText = scopeLabel != null
+          ? 'Only 1 playable $singularUnit in $scopeLabel — need at least 2 $unitLabel to step through.'
+          : 'Only 1 playable $singularUnit — need at least 2 $unitLabel to step through.';
+    } else if (isEnabled) {
+      subtitleText = scopeLabel != null
+          ? '$scopeLabel — playing $safeCount of $safeTotal $unitLabel'
+          : 'Playing $safeCount of $safeTotal $unitLabel$lickDetail';
+    } else {
+      subtitleText = scopeLabel != null
+          ? 'Off — $scopeLabel ($safeTotal $unitLabel)'
+          : 'Off — playing full generated tab ($safeTotal $unitLabel)';
+    }
+
+    final String stepLabel = unitLabel == 'notes' ? 'Notes' : 'Beats';
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
@@ -49,17 +92,13 @@ class NoteTrainerSection extends StatelessWidget {
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
             ),
             subtitle: Text(
-              !hasNotes
-                  ? 'Generate a scale tab first to start training.'
-                  : (isEnabled
-                      ? 'Playing $safeCount of $safeTotal notes$lickDetail'
-                      : 'Off — playing full generated tab ($safeTotal notes)'),
+              subtitleText,
               style: const TextStyle(fontSize: 12, color: Colors.white70),
             ),
-            value: isEnabled && hasNotes,
-            onChanged: hasNotes ? onToggleEnabled : null,
+            value: isEnabled && canTrain,
+            onChanged: canTrain ? onToggleEnabled : null,
           ),
-          if (isEnabled && hasNotes) ...[
+          if (isEnabled && canTrain) ...[
             const SizedBox(height: 6),
             Row(
               children: [
@@ -74,21 +113,19 @@ class NoteTrainerSection extends StatelessWidget {
                     key: const Key('note_trainer_slider'),
                     value: safeCount.toDouble(),
                     min: 1,
-                    max: safeTotal > 1 ? safeTotal.toDouble() : 2.0,
-                    divisions: safeTotal > 1 ? safeTotal - 1 : null,
+                    max: safeTotal.toDouble(),
+                    divisions: safeTotal - 1,
                     label: '$safeCount / $safeTotal',
-                    onChanged: safeTotal > 1
-                        ? (v) {
-                            final int next = v.round();
-                            if (next == safeCount) return;
-                            if (onSliderChanged != null) {
-                              onSliderChanged!(next);
-                            } else {
-                              onNoteCountChanged(next);
-                            }
-                          }
-                        : null,
-                    onChangeEnd: (safeTotal > 1 && onSliderChangeEnd != null)
+                    onChanged: (v) {
+                      final int next = v.round();
+                      if (next == safeCount) return;
+                      if (onSliderChanged != null) {
+                        onSliderChanged!(next);
+                      } else {
+                        onNoteCountChanged(next);
+                      }
+                    },
+                    onChangeEnd: onSliderChangeEnd != null
                         ? (v) => onSliderChangeEnd!(v.round())
                         : null,
                   ),
@@ -116,22 +153,32 @@ class NoteTrainerSection extends StatelessWidget {
                     onPressed: safeCount != effectiveLick
                         ? () => onNoteCountChanged(effectiveLick)
                         : null,
-                    child: Text('1 Lick ($effectiveLick)'),
+                    child: Text(unitLabel == 'notes' ? '1 Lick ($effectiveLick)' : '1 Bar ($effectiveLick)'),
                   ),
                 if (effectiveLick > 1 && effectiveLick < safeTotal)
                   OutlinedButton(
                     onPressed: safeCount < safeTotal
                         ? () => onNoteCountChanged((safeCount + effectiveLick).clamp(1, safeTotal))
                         : null,
-                    child: Text('+$effectiveLick Notes'),
+                    child: Text('+$effectiveLick $stepLabel'),
                   ),
                 OutlinedButton(
                   onPressed: safeCount < safeTotal ? () => onNoteCountChanged(safeTotal) : null,
-                  child: Text('Full Tab ($safeTotal)'),
+                  child: Text(fullButtonLabel ?? 'Full Tab ($safeTotal)'),
                 ),
               ],
             ),
           ],
+          if (onQuickSwitch != null && quickSwitchLabel != null)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                key: const Key('note_trainer_quick_switch_button'),
+                onPressed: onQuickSwitch,
+                icon: const Icon(Icons.swap_horiz, size: 16),
+                label: Text(quickSwitchLabel!, style: const TextStyle(fontSize: 12)),
+              ),
+            ),
         ],
       ),
     );
