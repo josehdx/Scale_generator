@@ -4,13 +4,14 @@
 
 - **Repository:** `Scale_generator`
 - **Detected Stack:** `Flutter / Dart` (`flutter`)
-- **Tracked/Text Files Scanned:** `429` files (65758.5 KB excluding build/cache/binary/secrets)
-- **Top File Types:** `.dart` (93), `.json` (51), `(no ext)` (41), `.txt` (26), `.swift` (25), `.xcconfig` (18), `.xml` (15), `.plist` (14)
+- **Tracked/Text Files Scanned:** `435` files (65916.2 KB excluding build/cache/binary/secrets)
+- **Top File Types:** `.dart` (93), `.json` (51), `(no ext)` (43), `.txt` (26), `.swift` (25), `.xcconfig` (18), `.xml` (15), `.plist` (14)
 
 ## Git Status, Recent Commits & Redacted Env
 ```
 
 -- git log -n 8 --oneline --
+6628650 sync
 c30dad5 sync
 7a4c916 sync
 6b39cfa sync
@@ -18,14 +19,13 @@ c30dad5 sync
 b972ae3 last fix
 c737d1f tab_sting_fix
 d3003a2 graddle update
-726ae2b updates
 ```
 
 ## Project File Tree (Filtered)
 ```
-  .flutter-plugins-dependencies                                    7647 bytes
+  .flutter-plugins-dependencies                                    7656 bytes
   .gitignore                                                        703 bytes
-  .metadata                                                        1706 bytes
+  .metadata                                                         966 bytes
   README.md                                                         635 bytes
   analysis_options.yaml                                            1575 bytes
   benchmark.gp                                                    17615 bytes
@@ -36,6 +36,7 @@ d3003a2 graddle update
   instructions.md                                                   872 bytes
   pubspec.yaml                                                      661 bytes
   run_eval.sh                                                       184 bytes
+  tab_generator.iml                                                 842 bytes
   android/.gitignore                                                253 bytes
   android/build.gradle.kts                                         1093 bytes
   android/gradle.properties                                         300 bytes
@@ -161,10 +162,15 @@ d3003a2 graddle update
   macos/Flutter/Flutter-Debug.xcconfig                              125 bytes
   macos/Flutter/Flutter-Release.xcconfig                            127 bytes
   macos/Flutter/GeneratedPluginRegistrant.swift                     615 bytes
+  macos/Flutter/ephemeral/.app_filename                              18 bytes
   macos/Flutter/ephemeral/.swift_pm.lock                              0 bytes
-  macos/Flutter/ephemeral/Flutter-Generated.xcconfig                566 bytes
-  macos/Flutter/ephemeral/flutter_export_environment.sh             674 bytes
-  macos/Flutter/ephemeral/flutter_native_integration.env            494 bytes
+  macos/Flutter/ephemeral/Flutter-Generated.xcconfig                937 bytes
+  macos/Flutter/ephemeral/FlutterInputs.xcfilelist               155887 bytes
+  macos/Flutter/ephemeral/FlutterMacOS.podspec                      800 bytes
+  macos/Flutter/ephemeral/FlutterOutputs.xcfilelist                3513 bytes
+  macos/Flutter/ephemeral/flutter_export_environment.sh            1063 bytes
+  macos/Flutter/ephemeral/flutter_native_integration.env            865 bytes
+  macos/Flutter/ephemeral/tripwire                                    0 bytes
   macos/Flutter/ephemeral/Packages/.packages/FlutterFramework/Package.swift      464 bytes
   macos/Flutter/ephemeral/Packages/.packages/FlutterFramework/Sources/FlutterFramework/FlutterFramework.swift       38 bytes
   macos/Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage/Package.swift     1477 bytes
@@ -267,13 +273,7 @@ d3003a2 graddle update
   packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/CMakeCache.txt    17309 bytes
   packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/additional_project_files.txt        0 bytes
   packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/android_gradle_build.json     3444 bytes
-  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/android_gradle_build_mini.json     3006 bytes
-  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/build.ninja    34543 bytes
-  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/build_file_index.txt      113 bytes
-  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/cmake_install.cmake     1901 bytes
-  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/compile_commands.json     1010 bytes
-  packages/flutter_midi_pro/android/.cxx/RelWithDebInfo/464u6qe1/x86_64/metadata_generation_command.txt     1380 bytes
-  ... (179 additional files omitted from tree)
+  ... (185 additional files omitted from tree)
 ```
 
 ## Source & Config Snapshot (15/94 files, mode=sliced)
